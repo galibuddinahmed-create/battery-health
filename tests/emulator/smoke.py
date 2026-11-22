@@ -177,7 +177,8 @@ def screen_map(node):
 
 
 def test_simulated_charge():
-    power("capacity", "20")
+    # At 20% or below this emulator image crashes its own low-battery warning, which eats taps.
+    power("capacity", "24")
     power("ac", "off")
     power("status", "discharging")
     time.sleep(3)
@@ -210,7 +211,7 @@ def test_simulated_charge():
     expect(awake_lock(), "wake lock held once plugged in")
 
     shell("input keyevent KEYCODE_SLEEP")
-    for level in range(21, 67):
+    for level in range(25, 71):
         power("capacity", str(level))
         time.sleep(2.5)
     time.sleep(14)
@@ -230,7 +231,7 @@ def test_simulated_charge():
     expect(len(saved) == 1, "one charge saved", history())
     run = saved[0]
     expect(run[3] == "UNPLUGGED", "ended by unplugging")
-    expect(int(run[4]) in (21, 22) and int(run[5]) == 66, "levels 21 to 66 measured", run)
+    expect(int(run[4]) in (25, 26) and int(run[5]) == 70, "levels 25 to 70 measured", run)
     expect(int(run[8]) <= 12, f"longest gap {run[8]} s with the screen off")
 
     shell("input keyevent KEYCODE_WAKEUP")
