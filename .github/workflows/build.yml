@@ -84,7 +84,7 @@ jobs:
       - name: Check permissions and signature
         run: |
           tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          allowed="android.permission.RECEIVE_BOOT_COMPLETED"
+          allowed="$(printf 'android.permission.%s\n' FOREGROUND_SERVICE FOREGROUND_SERVICE_SPECIAL_USE POST_NOTIFICATIONS RECEIVE_BOOT_COMPLETED WAKE_LOCK | sort)"
           actual="$("$tools/aapt2" dump permissions out/Battery-Health.apk | sed -n "s/^uses-permission[^:]*: name='\([^']*\)'.*/\1/p" | sort)"
           echo "Permissions: $actual"
           if [ "$actual" != "$allowed" ]; then

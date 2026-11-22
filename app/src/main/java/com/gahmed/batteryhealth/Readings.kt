@@ -104,6 +104,8 @@ object Readings {
         recentCurrents: List<Int?>,
         recentCounters: List<Int?>,
         daysSaved: Int,
+        ratedMah: Int? = null,
+        chargeLines: List<String> = emptyList(),
     ): String = buildString {
         fun line(name: String, value: Any?) {
             append(name).append(": ").append(value ?: "not reported").append('\n')
@@ -138,6 +140,11 @@ object Readings {
         line("Last currents", recentCurrents.joinToString { it?.toString() ?: "-" })
         line("Last counters", recentCounters.joinToString { it?.toString() ?: "-" })
         line("Days saved", daysSaved)
+        line("Capacity when new", ratedMah)
+        if (chargeLines.isNotEmpty()) {
+            append("\nMeasured charges:\n")
+            chargeLines.forEach { append("  ").append(it).append('\n') }
+        }
         append("\nBroadcast:\n")
         snapshot.extras.toSortedMap().forEach { (key, value) -> line("  $key", value) }
     }.trimEnd()

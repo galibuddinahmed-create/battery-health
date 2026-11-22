@@ -9,7 +9,7 @@ import java.time.ZoneId
 /**
  * One saved reading. A line in history.csv is:
  * D,time,level,raw cycles,raw counter,health,temperature (empty = not reported).
- * D is a daily reading. Lines with any other first letter are skipped.
+ * D is a daily reading and M a measured charge. Lines with any other first letter are skipped.
  */
 data class DayReading(
     val time: Long,
@@ -29,6 +29,8 @@ object HistoryFormat {
 
     private const val DAILY = "D"
     private const val FIELDS = 7
+    private const val MEASURED = "M"
+    private const val RUN_FIELDS = 13
 
     fun format(reading: DayReading): String = listOf(
         DAILY,
@@ -41,6 +43,44 @@ object HistoryFormat {
     ).joinToString(",") { it?.toString() ?: "" }
 
     fun parse(text: String): List<DayReading> = text.lineSequence().mapNotNull(::parseLine).toList()
+
+    /** M,start,end,reason,from,to,counter mAh,current mAh,gap,steady,at full,coldest,hottest */
+    fun format(run: ChargeRun): String = listOf(
+        MEASURED,
+        run.start,
+        run.end,
+        run.reason.name,
+        run.fromLevel,
+        run.toLevel,
+        run.counterMah,
+        run.currentMah,
+        run.longestGapSeconds,
+        run.steadyFullMah,
+        run.counterAtFullMah,
+        run.coldestTenths,
+        run.hottestTenths,
+    ).joinToString(",") { it?.toString() ?: "" }
+
+    fun parseRuns(text: String): List<ChargeRun> = text.lineSequence().mapNotNull(::parseRun).toList()
+
+    private fun parseRun(line: String): ChargeRun? {
+        val parts = line.trim().split(',')
+        if (parts.size != RUN_FIELDS || parts[0] != MEASURED) return null
+        return ChargeRun(
+            start = parts[1].toLongOrNull() ?: return null,
+            end = parts[2].toLongOrNull() ?: return null,
+            reason = EndReason.entries.firstOrNull { it.name == parts[3] } ?: return null,
+            fromLevel = parts[4].toIntOrNull(),
+            toLevel = parts[5].toIntOrNull(),
+            counterMah = parts[6].toDoubleOrNull(),
+            currentMah = parts[7].toDoubleOrNull(),
+            longestGapSeconds = parts[8].toIntOrNull() ?: return null,
+            steadyFullMah = parts[9].toDoubleOrNull(),
+            counterAtFullMah = parts[10].toDoubleOrNull(),
+            coldestTenths = parts[11].toIntOrNull(),
+            hottestTenths = parts[12].toIntOrNull(),
+        )
+    }
 
     private fun parseLine(line: String): DayReading? {
         val parts = line.trim().split(',')
@@ -94,6 +134,17 @@ object History {
         )
         // The leading newline keeps a half-written last line from swallowing this one.
         file(context).appendText("\n" + HistoryFormat.format(reading))
+    }
+
+    @Synchronized
+    fun runs(context: Context): List<ChargeRun> {
+        val file = file(context)
+        return if (file.exists()) HistoryFormat.parseRuns(file.readText()) else emptyList()
+    }
+
+    @Synchronized
+    fun addRun(context: Context, run: ChargeRun) {
+        file(context).appendText("\n" + HistoryFormat.format(run))
     }
 
     private fun file(context: Context) = File(context.filesDir, FILE)

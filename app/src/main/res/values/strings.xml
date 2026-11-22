@@ -3,11 +3,17 @@
     <string name="app_name">Battery Health</string>
     <string name="cycles_title">Charge cycles since new</string>
     <string name="health_title">Battery health</string>
+    <string name="measure_title">Measure a charge</string>
+    <string name="xiaomi_tip">So HyperOS doesn’t pause measuring: open App settings, then Battery saver, and choose No restrictions.</string>
+    <string name="app_settings">App settings</string>
+    <string name="health_chart_title">Health per measured charge</string>
+    <string name="cycles_chart_title">Cycle count over time</string>
+    <string name="chart_hint">Tap a chart to see a day’s value.</string>
+    <string name="charges_title">Measured charges</string>
     <string name="now_title">Right now</string>
-    <string name="history_title">History</string>
-    <string name="check_title">Check what your phone supports</string>
-    <string name="check_steps">1. With the phone unplugged, keep this screen open for 20 seconds, then tap Copy readings and paste it to Claude.\n\n2. Plug in the charger, wait 20 seconds with this screen open, then copy and paste again.</string>
+    <string name="history_title">Daily history</string>
+    <string name="check_title">If something looks wrong</string>
     <string name="copy_readings">Copy readings</string>
     <string name="show_readings">Show what gets copied</string>
-    <string name="privacy">This app has no internet access. The copied text holds only your phone’s model, software versions and battery figures.</string>
+    <string name="privacy">Copy readings and paste them to Claude. This app has no internet access. The copied text holds only your phone’s model, software versions and battery figures.</string>
 </resources>

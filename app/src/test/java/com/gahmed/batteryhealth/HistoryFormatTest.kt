@@ -31,6 +31,17 @@ class HistoryFormatTest {
     }
 
     @Test
+    fun `measured charges share the file with daily readings`() {
+        val day = reading("2026-11-22T06:00:00Z", 1080)
+        val full = ChargeRun(10, 20, EndReason.FULL, 21, 95, 3601.5, 3588.25, 11, null, 3610.0, 301, 389)
+        val empty = ChargeRun(30, 40, EndReason.INTERRUPTED)
+        val text = listOf(HistoryFormat.format(day), HistoryFormat.format(full), HistoryFormat.format(empty), "M,rubbish")
+            .joinToString("\n")
+        assertEquals(listOf(day), HistoryFormat.parse(text))
+        assertEquals(listOf(full, empty), HistoryFormat.parseRuns(text))
+    }
+
+    @Test
     fun `one reading per local day`() {
         // 19:30 UTC is 23:30 in this zone, so 20:30 UTC is already the next day there.
         val saved = listOf(reading("2026-11-22T19:30:00Z", 10))

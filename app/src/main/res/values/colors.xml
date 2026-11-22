@@ -3,4 +3,9 @@
     <color name="brand">#1B8A5A</color>
     <color name="background">#F3F5F4</color>
     <color name="card">#FFFFFF</color>
+    <color name="chart_series">#2A78D6</color>
+    <color name="chart_reset">#D03B3B</color>
+    <color name="chart_grid">#E1E0D9</color>
+    <color name="chart_label">#6B6A66</color>
+    <color name="chart_ink">#0B0B0B</color>
 </resources>
