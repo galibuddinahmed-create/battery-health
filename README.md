@@ -1,30 +1,40 @@
 # Battery Health
 
-An Android app that shows the battery's **charge cycles since new**, as counted by the phone, and keeps a daily
-history. It needs Android 14 or newer and has no internet access.
+An Android app that shows the battery's **health %** (estimated while charging), its **charge cycles since new**
+(counted by the phone) and how both change over time. It needs Android 14 or newer and has no internet access.
 
-This is **step 1 of 2**: it finds out what your phone reports. Step 2 adds a health % estimated while charging,
-and a history chart.
-
-## Install
+## Install or update
 
 1. On the phone, sign in to GitHub in the browser (the project is private).
 2. Open https://github.com/galibuddinahmed-create/battery-health/releases/latest/download/Battery-Health.apk
-3. Open the downloaded file. If Android asks, allow your browser to install apps, then tap **Install**.
+3. Open the downloaded file and tap **Install** or **Update**.
 
-Updates install over the old version and keep your history. Uninstalling deletes the history.
+Updates keep your history. Uninstalling deletes it.
 
-## Check your phone
+## Set up once
 
-1. Open Battery Health with the phone unplugged. Wait 20 seconds, tap **Copy readings** and paste it to Claude.
-2. Plug in the charger, wait 20 seconds with the app open, then copy and paste again.
+On Xiaomi: in the app tap **App settings**, then **Battery saver**, then **No restrictions**. Otherwise HyperOS
+may pause measuring when the screen is off.
 
-The copied text holds only the phone's model, software versions and battery figures. Tap
-**Show what gets copied** to see it.
+The capacity when new is filled in for the POCO F6 Pro / Redmi K70 (5,000 mAh). Other phones: tap
+**Set capacity when new** and type the figure from the spec sheet.
+
+## Measure your health
+
+1. Let the battery run down to **54% or lower**. 20–30% is best.
+2. Open the app, tap **Measure this charge**, then plug in. Allow the notification the first time.
+3. Let it climb **at least 41 points** (for example 25% to 70%, or on to full). The screen can be off, but don't
+   swipe the app away.
+4. Unplug. The notification goes away within about 20 seconds and the result is in the app.
+
+One charge gives a provisional figure. After **3** it's your result: the middle value of your last 5 charges.
 
 ## Good to know
 
-- **Not reported** means the phone doesn't share a cycle count with apps. The app never guesses one.
+- Health is an estimate and can be a few points out. The phone's battery percentage isn't perfectly even, and
+  5,000 mAh is the typical capacity when new (some units start a little lower).
+- Measuring isn't always on. It only runs when you press the button.
 - One cycle is 100% of charge used, so two charges from 50% to 100% make one cycle.
-- Xiaomi updates have been known to reset the count. The history flags it if the count falls.
-- HyperOS may skip the background reading. Opening the app always saves that day's reading.
+- Xiaomi updates have been known to reset the cycle count. The chart marks it if the count falls.
+- HyperOS may skip the daily background reading. Opening the app always saves that day's reading.
+- If something looks wrong, tap **Copy readings** and paste it to Claude.

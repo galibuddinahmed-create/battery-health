@@ -307,7 +307,7 @@ def test_filled_screen():
             expect(counts["B"] > 50, f"{chart} draws its series", counts)
             if needs_reset:
                 expect(counts["R"] > 20, "reset marked", counts)
-        node = find(with_id("chartHealth"), scrolls=0) or find(with_id("chartCycles"), scrolls=0)
+        node = find(with_id("chartCycles"), scrolls=0, whole=True)
         tap(node)
         print("  after tapping the middle:")
         screen_map(node)
