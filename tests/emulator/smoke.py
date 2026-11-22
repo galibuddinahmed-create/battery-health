@@ -289,7 +289,8 @@ def test_filled_screen():
         start = now - days_ago * DAY
         lines.append(f"M,{start},{start + 2_400_000},FULL,26,95,{counter},{current},10,,3590.0,301,389")
     data = "\n".join(lines).encode()
-    adb("exec-in", f"run-as {PKG} sh -c 'cat > files/history.csv'", stdin=data)
+    # shell, not exec-in: exec-in returns before the file has been written.
+    adb("shell", "-T", f"run-as {PKG} sh -c 'cat > files/history.csv'", stdin=data)
     expect(len(runs()) == 4, "sample history in place")
 
     for theme, font in (("no", "1.0"), ("yes", "1.0"), ("no", "1.3")):
