@@ -314,13 +314,33 @@ def test_filled_screen():
         no_crash()
 
 
+def explain_failure():
+    """What was on the screen, so a failure can be told apart from an emulator hiccup."""
+    print("### WHAT WENT WRONG")
+    commands = (
+        "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'",
+        "logcat -d -b crash | tail -60",
+        "logcat -d | grep -E 'ANR in|isn.t responding|Displayed |AndroidRuntime' | tail -30",
+        f"pidof {PKG}",
+    )
+    for command in commands:
+        print(f"$ {command}\n{shell(command, check=False)}")
+    for node in nodes():
+        if label(node) or node.get("resource-id"):
+            print("  screen:", node.get("bounds"), node.get("resource-id"), repr(label(node)))
+
+
 if __name__ == "__main__":
-    shell("logcat -c -b crash", check=False)
-    shell("input keyevent KEYCODE_WAKEUP")
-    shell("wm dismiss-keyguard")
-    test_simulated_charge()
-    test_killed_while_measuring()
-    test_stop_from_notification()
-    test_filled_screen()
-    no_crash()
+    try:
+        shell("logcat -c -b crash", check=False)
+        shell("input keyevent KEYCODE_WAKEUP")
+        shell("wm dismiss-keyguard")
+        test_simulated_charge()
+        test_killed_while_measuring()
+        test_stop_from_notification()
+        test_filled_screen()
+        no_crash()
+    except BaseException:
+        explain_failure()
+        raise
     print("SMOKE TEST PASSED")
