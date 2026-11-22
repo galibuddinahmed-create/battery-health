@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Battery Health</string>
+    <string name="cycles_title">Charge cycles since new</string>
+    <string name="health_title">Battery health</string>
+    <string name="now_title">Right now</string>
+    <string name="history_title">History</string>
+    <string name="check_title">Check what your phone supports</string>
+    <string name="check_steps">1. With the phone unplugged, keep this screen open for 20 seconds, then tap Copy readings and paste it to Claude.\n\n2. Plug in the charger, wait 20 seconds with this screen open, then copy and paste again.</string>
+    <string name="copy_readings">Copy readings</string>
+    <string name="show_readings">Show what gets copied</string>
+    <string name="privacy">This app has no internet access. The copied text holds only your phone’s model, software versions and battery figures.</string>
+</resources>

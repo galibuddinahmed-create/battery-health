@@ -1,0 +1,68 @@
+package com.gahmed.batteryhealth
+
+import java.time.Instant
+import java.time.ZoneId
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class HistoryFormatTest {
+
+    private val zone = ZoneId.of("Asia/Dubai")
+
+    private fun at(iso: String) = Instant.parse(iso).toEpochMilli()
+
+    private fun reading(iso: String, cycles: Int?) = DayReading(at(iso), 60, cycles, 2_700_000, null, 298)
+
+    @Test
+    fun `a reading survives saving and loading`() {
+        val full = DayReading(at("2026-11-22T06:00:00Z"), 60, 412, 2_700_000, 88, 298)
+        val empty = DayReading(at("2026-11-23T06:00:00Z"), null, null, null, null, null)
+        val text = "\n" + HistoryFormat.format(full) + "\n" + HistoryFormat.format(empty)
+        assertEquals(listOf(full, empty), HistoryFormat.parse(text))
+    }
+
+    @Test
+    fun `damaged and unknown lines are skipped`() {
+        val good = reading("2026-11-22T06:00:00Z", 10)
+        val text = "rubbish\nD,123\nD,notatime,1,2,3,4,5\nM,1,2,3,4,5,6\n\n" + HistoryFormat.format(good)
+        assertEquals(listOf(good), HistoryFormat.parse(text))
+    }
+
+    @Test
+    fun `one reading per local day`() {
+        // 19:30 UTC is 23:30 in this zone, so 20:30 UTC is already the next day there.
+        val saved = listOf(reading("2026-11-22T19:30:00Z", 10))
+        assertFalse(HistoryFormat.needsReading(saved, at("2026-11-22T19:50:00Z"), zone))
+        assertTrue(HistoryFormat.needsReading(saved, at("2026-11-22T20:30:00Z"), zone))
+        assertTrue(HistoryFormat.needsReading(emptyList(), at("2026-11-22T20:30:00Z"), zone))
+    }
+
+    @Test
+    fun `a falling count is flagged`() {
+        val saved = listOf(
+            reading("2026-11-20T06:00:00Z", 28),
+            reading("2026-11-21T06:00:00Z", 2),
+            reading("2026-11-22T06:00:00Z", 3),
+        )
+        assertEquals(listOf(CycleDrop(at("2026-11-21T06:00:00Z"), 28, 2)), HistoryFormat.drops(saved))
+    }
+
+    @Test
+    fun `a missed reading isn't a drop, but a drop after one is`() {
+        val steady = listOf(
+            reading("2026-11-20T06:00:00Z", 100),
+            reading("2026-11-21T06:00:00Z", 0),
+            reading("2026-11-22T06:00:00Z", 100),
+        )
+        assertTrue(HistoryFormat.drops(steady).isEmpty())
+
+        val reset = listOf(
+            reading("2026-11-20T06:00:00Z", 100),
+            reading("2026-11-21T06:00:00Z", null),
+            reading("2026-11-22T06:00:00Z", 1),
+        )
+        assertEquals(1, HistoryFormat.drops(reset).size)
+    }
+}

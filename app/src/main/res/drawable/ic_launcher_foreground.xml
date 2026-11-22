@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Battery outline with a pulse line inside -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M48,26h12v5h6c3,0 5,2 5,5v41c0,3 -2,5 -5,5H42c-3,0 -5,-2 -5,-5V36c0,-3 2,-5 5,-5h6z M42,36v41h24V36z" />
+    <path
+        android:pathData="M43,57h5l4,-8 5,16 3,-8h5"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3" />
+</vector>

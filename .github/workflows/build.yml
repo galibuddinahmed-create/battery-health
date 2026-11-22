@@ -1,0 +1,121 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install Java 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.6.1'
+
+      - name: Prepare signing key
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          missing=""
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::warning::Signing secrets missing:$missing. The code will be checked, but no APK will be produced."
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          else
+            printf '%s' "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/release.p12"
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run tests and build the APK
+        env:
+          SIGNING_STORE_FILE: ${{ steps.signing.outputs.available == 'true' && format('{0}/release.p12', runner.temp) || '' }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle --no-daemon --stacktrace test assembleRelease
+
+      - name: Count the tests that ran
+        run: |
+          python3 - <<'PY'
+          import glob, sys
+          import xml.etree.ElementTree as ET
+          total = bad = 0
+          for path in glob.glob('app/build/test-results/**/*.xml', recursive=True):
+              suite = ET.parse(path).getroot()
+              total += int(suite.get('tests', 0))
+              bad += int(suite.get('failures', 0)) + int(suite.get('errors', 0))
+          print(f'Tests run: {total}, failed: {bad}')
+          sys.exit(0 if total and not bad else 1)
+          PY
+
+      - name: Stop if the signing key is missing
+        if: steps.signing.outputs.available != 'true'
+        run: |
+          echo "::error::The app compiled, but no APK was made because the signing secrets are missing. Add KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD under Settings > Secrets and variables > Actions, then re-run this workflow."
+          exit 1
+
+      - name: Name the APK
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk out/Battery-Health.apk
+
+      # The app promises no internet access, so any permission not listed here fails the build.
+      - name: Check permissions and signature
+        run: |
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          allowed="android.permission.RECEIVE_BOOT_COMPLETED"
+          actual="$("$tools/aapt2" dump permissions out/Battery-Health.apk | sed -n "s/^uses-permission[^:]*: name='\([^']*\)'.*/\1/p" | sort)"
+          echo "Permissions: $actual"
+          if [ "$actual" != "$allowed" ]; then
+            echo "::error::The APK's permissions differ from the allowed list."
+            exit 1
+          fi
+          "$tools/aapt2" dump badging out/Battery-Health.apk | grep -i -E "^package:|sdkversion|^application-label:|^launchable-activity:"
+          "$tools/apksigner" verify --verbose --print-certs out/Battery-Health.apk
+          echo "APK checksum: $(sha256sum out/Battery-Health.apk)"
+
+      - name: Upload the APK to this run
+        uses: actions/upload-artifact@v7
+        with:
+          path: out/Battery-Health.apk
+          archive: false
+          retention-days: 30
+
+      - name: Publish the APK on the Releases page
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v1.0.${{ github.run_number }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" out/Battery-Health.apk --clobber
+          else
+            gh release create "$TAG" out/Battery-Health.apk \
+              --target "${{ github.sha }}" \
+              --title "Battery Health 1.0.${{ github.run_number }}" \
+              --notes "Tap **Battery-Health.apk** below to download it, then open the file on your phone to install." \
+              --latest
+          fi
+          echo "Download link: https://github.com/${{ github.repository }}/releases/latest/download/Battery-Health.apk" >> "$GITHUB_STEP_SUMMARY"

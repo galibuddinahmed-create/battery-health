@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/Title"
+            android:text="@string/app_name" />
+
+        <LinearLayout style="@style/Card">
+
+            <TextView
+                style="@style/CardTitle"
+                android:text="@string/cycles_title" />
+
+            <TextView
+                android:id="@+id/tvCycles"
+                style="@style/BigValue" />
+
+            <TextView
+                android:id="@+id/tvCyclesNote"
+                style="@style/Note" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card">
+
+            <TextView
+                style="@style/CardTitle"
+                android:text="@string/health_title" />
+
+            <TextView
+                android:id="@+id/tvHealth"
+                style="@style/BigValue" />
+
+            <TextView
+                android:id="@+id/tvHealthNote"
+                style="@style/Note" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card">
+
+            <TextView
+                style="@style/CardTitle"
+                android:text="@string/check_title" />
+
+            <TextView
+                style="@style/Body"
+                android:text="@string/check_steps" />
+
+            <Button
+                android:id="@+id/btnCopy"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:backgroundTint="@color/brand"
+                android:minHeight="56dp"
+                android:text="@string/copy_readings"
+                android:textColor="#FFFFFF"
+                android:textSize="17sp" />
+
+            <Button
+                android:id="@+id/btnShow"
+                style="?android:attr/borderlessButtonStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/show_readings" />
+
+            <TextView
+                android:id="@+id/tvReport"
+                style="@style/Note"
+                android:fontFamily="monospace"
+                android:textIsSelectable="true"
+                android:visibility="gone" />
+
+            <TextView
+                style="@style/Note"
+                android:text="@string/privacy" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card">
+
+            <TextView
+                style="@style/CardTitle"
+                android:text="@string/now_title" />
+
+            <TextView
+                android:id="@+id/tvDetails"
+                style="@style/Body" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card">
+
+            <TextView
+                style="@style/CardTitle"
+                android:text="@string/history_title" />
+
+            <TextView
+                android:id="@+id/tvHistory"
+                style="@style/Body" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>
