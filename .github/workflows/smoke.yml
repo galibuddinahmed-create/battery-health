@@ -54,7 +54,10 @@ jobs:
           for i in $(seq 1 120); do
             if [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
               echo "Booted"
-              sleep 20
+              # The system is busy for a while after boot and shows "isn't responding" pop-ups that eat taps.
+              # The test checks this app's own crashes and freezes from the log instead.
+              "$adb" shell settings put global hide_error_dialogs 1
+              sleep 120
               exit 0
             fi
             sleep 5

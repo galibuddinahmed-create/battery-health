@@ -129,7 +129,8 @@ def awake_lock():
 
 def no_crash():
     log = shell("logcat -d -b crash")
-    expect(PKG not in log, "no crash", log)
+    frozen = shell(f"logcat -d | grep -F 'ANR in {PKG}'", check=False).strip()
+    expect(PKG not in log and not frozen, "no crash or freeze", log + frozen)
 
 
 def screen_map(node):
