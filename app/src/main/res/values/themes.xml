@@ -1,13 +1,108 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:colorPrimary">@color/brand</item>
-        <item name="android:colorAccent">@color/brand</item>
-        <item name="android:windowBackground">@color/background</item>
-        <item name="android:statusBarColor">@color/background</item>
-        <item name="android:navigationBarColor">@color/background</item>
+    <style name="AppTheme" parent="AppTheme.Light" />
+
+    <style name="AppTheme.Light" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">@color/light_brand</item>
+        <item name="android:colorAccent">@color/light_brand</item>
+        <item name="android:windowBackground">@color/light_background</item>
+        <item name="android:statusBarColor">@color/light_background</item>
+        <item name="android:navigationBarColor">@color/light_background</item>
         <item name="android:windowLightStatusBar">true</item>
+
+        <item name="brandColor">@color/light_brand</item>
+        <item name="brandOn">@color/light_brand_on</item>
+        <item name="brandSoft">@color/light_brand_soft</item>
+        <item name="bgCanvas">@color/light_background</item>
+        <item name="bgCard">@color/light_card</item>
+        <item name="bgCardStroke">@color/light_card_stroke</item>
+        <item name="bgSurfaceSubtle">@color/light_surface_subtle</item>
+        <item name="bgDivider">@color/light_divider</item>
+        <item name="inkPrimary">@color/light_ink_primary</item>
+        <item name="inkSecondary">@color/light_ink_secondary</item>
+        <item name="inkMuted">@color/light_ink_muted</item>
+        <item name="statusGood">@color/light_status_good</item>
+        <item name="statusGoodSoft">@color/light_status_good_soft</item>
+        <item name="statusWarn">@color/light_status_warn</item>
+        <item name="statusWarnSoft">@color/light_status_warn_soft</item>
+        <item name="statusBad">@color/light_status_bad</item>
+        <item name="statusBadSoft">@color/light_status_bad_soft</item>
+        <item name="gaugeTrack">@color/light_gauge_track</item>
+        <item name="chartSeries">@color/light_chart_series</item>
+        <item name="chartReset">@color/light_chart_reset</item>
+        <item name="chartGrid">@color/light_chart_grid</item>
+        <item name="chartLabel">@color/light_chart_label</item>
+        <item name="chartInk">@color/light_chart_ink</item>
+        <item name="chartPill">@color/light_chart_pill</item>
+    </style>
+
+    <style name="AppTheme.Dark" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorPrimary">@color/dark_brand</item>
+        <item name="android:colorAccent">@color/dark_brand</item>
+        <item name="android:windowBackground">@color/dark_background</item>
+        <item name="android:statusBarColor">@color/dark_background</item>
+        <item name="android:navigationBarColor">@color/dark_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+
+        <item name="brandColor">@color/dark_brand</item>
+        <item name="brandOn">@color/dark_brand_on</item>
+        <item name="brandSoft">@color/dark_brand_soft</item>
+        <item name="bgCanvas">@color/dark_background</item>
+        <item name="bgCard">@color/dark_card</item>
+        <item name="bgCardStroke">@color/dark_card_stroke</item>
+        <item name="bgSurfaceSubtle">@color/dark_surface_subtle</item>
+        <item name="bgDivider">@color/dark_divider</item>
+        <item name="inkPrimary">@color/dark_ink_primary</item>
+        <item name="inkSecondary">@color/dark_ink_secondary</item>
+        <item name="inkMuted">@color/dark_ink_muted</item>
+        <item name="statusGood">@color/dark_status_good</item>
+        <item name="statusGoodSoft">@color/dark_status_good_soft</item>
+        <item name="statusWarn">@color/dark_status_warn</item>
+        <item name="statusWarnSoft">@color/dark_status_warn_soft</item>
+        <item name="statusBad">@color/dark_status_bad</item>
+        <item name="statusBadSoft">@color/dark_status_bad_soft</item>
+        <item name="gaugeTrack">@color/dark_gauge_track</item>
+        <item name="chartSeries">@color/dark_chart_series</item>
+        <item name="chartReset">@color/dark_chart_reset</item>
+        <item name="chartGrid">@color/dark_chart_grid</item>
+        <item name="chartLabel">@color/dark_chart_label</item>
+        <item name="chartInk">@color/dark_chart_ink</item>
+        <item name="chartPill">@color/dark_chart_pill</item>
+    </style>
+
+    <style name="AppTheme.Oled" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorPrimary">@color/oled_brand</item>
+        <item name="android:colorAccent">@color/oled_brand</item>
+        <item name="android:windowBackground">@color/oled_background</item>
+        <item name="android:statusBarColor">@color/oled_background</item>
+        <item name="android:navigationBarColor">@color/oled_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+
+        <item name="brandColor">@color/oled_brand</item>
+        <item name="brandOn">@color/oled_brand_on</item>
+        <item name="brandSoft">@color/oled_brand_soft</item>
+        <item name="bgCanvas">@color/oled_background</item>
+        <item name="bgCard">@color/oled_card</item>
+        <item name="bgCardStroke">@color/oled_card_stroke</item>
+        <item name="bgSurfaceSubtle">@color/oled_surface_subtle</item>
+        <item name="bgDivider">@color/oled_divider</item>
+        <item name="inkPrimary">@color/oled_ink_primary</item>
+        <item name="inkSecondary">@color/oled_ink_secondary</item>
+        <item name="inkMuted">@color/oled_ink_muted</item>
+        <item name="statusGood">@color/oled_status_good</item>
+        <item name="statusGoodSoft">@color/oled_status_good_soft</item>
+        <item name="statusWarn">@color/oled_status_warn</item>
+        <item name="statusWarnSoft">@color/oled_status_warn_soft</item>
+        <item name="statusBad">@color/oled_status_bad</item>
+        <item name="statusBadSoft">@color/oled_status_bad_soft</item>
+        <item name="gaugeTrack">@color/oled_gauge_track</item>
+        <item name="chartSeries">@color/oled_chart_series</item>
+        <item name="chartReset">@color/oled_chart_reset</item>
+        <item name="chartGrid">@color/oled_chart_grid</item>
+        <item name="chartLabel">@color/oled_chart_label</item>
+        <item name="chartInk">@color/oled_chart_ink</item>
+        <item name="chartPill">@color/oled_chart_pill</item>
     </style>
 
     <style name="Title">
@@ -15,7 +110,7 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:letterSpacing">-0.02</item>
-        <item name="android:textColor">@color/ink_primary</item>
+        <item name="android:textColor">?attr/inkPrimary</item>
         <item name="android:textSize">26sp</item>
         <item name="android:textStyle">bold</item>
     </style>
@@ -35,7 +130,7 @@
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:letterSpacing">0.08</item>
         <item name="android:textAllCaps">true</item>
-        <item name="android:textColor">@color/ink_muted</item>
+        <item name="android:textColor">?attr/inkMuted</item>
         <item name="android:textSize">11sp</item>
     </style>
 
@@ -44,7 +139,7 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginBottom">8dp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:textColor">@color/ink_primary</item>
+        <item name="android:textColor">?attr/inkPrimary</item>
         <item name="android:textSize">16sp</item>
     </style>
 
@@ -53,7 +148,7 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:letterSpacing">-0.03</item>
-        <item name="android:textColor">@color/brand</item>
+        <item name="android:textColor">?attr/brandColor</item>
         <item name="android:textSize">38sp</item>
         <item name="android:textStyle">bold</item>
     </style>
@@ -67,7 +162,7 @@
         <item name="android:paddingTop">4dp</item>
         <item name="android:paddingEnd">10dp</item>
         <item name="android:paddingBottom">4dp</item>
-        <item name="android:textColor">@color/ink_secondary</item>
+        <item name="android:textColor">?attr/inkSecondary</item>
         <item name="android:textSize">12sp</item>
     </style>
 
@@ -75,7 +170,7 @@
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:lineSpacingMultiplier">1.25</item>
-        <item name="android:textColor">@color/ink_primary</item>
+        <item name="android:textColor">?attr/inkPrimary</item>
         <item name="android:textSize">15sp</item>
     </style>
 
@@ -84,7 +179,7 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">6dp</item>
         <item name="android:lineSpacingMultiplier">1.25</item>
-        <item name="android:textColor">@color/ink_secondary</item>
+        <item name="android:textColor">?attr/inkSecondary</item>
         <item name="android:textSize">13.5sp</item>
     </style>
 
@@ -98,7 +193,7 @@
         <item name="android:paddingEnd">16dp</item>
         <item name="android:stateListAnimator">@null</item>
         <item name="android:textAllCaps">false</item>
-        <item name="android:textColor">@color/brand_on</item>
+        <item name="android:textColor">?attr/brandOn</item>
         <item name="android:textSize">16sp</item>
     </style>
 
@@ -112,7 +207,7 @@
         <item name="android:paddingEnd">14dp</item>
         <item name="android:stateListAnimator">@null</item>
         <item name="android:textAllCaps">false</item>
-        <item name="android:textColor">@color/ink_primary</item>
+        <item name="android:textColor">?attr/inkPrimary</item>
         <item name="android:textSize">14sp</item>
     </style>
 
@@ -128,7 +223,7 @@
     <style name="TileLabel">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:textColor">@color/ink_muted</item>
+        <item name="android:textColor">?attr/inkMuted</item>
         <item name="android:textSize">12sp</item>
     </style>
 
@@ -137,7 +232,7 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">3dp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:textColor">@color/ink_primary</item>
+        <item name="android:textColor">?attr/inkPrimary</item>
         <item name="android:textSize">17sp</item>
     </style>
 
@@ -145,7 +240,7 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">2dp</item>
-        <item name="android:textColor">@color/ink_secondary</item>
+        <item name="android:textColor">?attr/inkSecondary</item>
         <item name="android:textSize">12sp</item>
     </style>
 

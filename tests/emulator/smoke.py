@@ -316,6 +316,27 @@ def test_filled_screen():
         screen_map(node)
         no_crash()
 
+    print("\n### oled black mode")
+    shell("settings put system font_scale 1.0")
+    shell("cmd uimode night no")
+    shell(f"am force-stop {PKG}")
+    launch()
+    tap(find(with_id("btnTheme"), whole=True))
+    oled = find(with_text("OLED black"), scrolls=0)
+    expect(oled is not None, "OLED black option shown in appearance picker")
+    tap(oled)
+    time.sleep(2)
+    theme_btn = find(with_id("btnTheme"), scrolls=0)
+    expect(theme_btn is not None and "OLED" in label(theme_btn), "OLED theme active", label(theme_btn) if theme_btn is not None else "")
+    for chart, needs_reset in (("chartHealth", False), ("chartCycles", True)):
+        node = find(with_id(chart), whole=True)
+        expect(node is not None, f"{chart} on screen in OLED mode")
+        counts = screen_map(node)
+        expect(counts["B"] > 50, f"{chart} draws series in OLED mode", counts)
+        if needs_reset:
+            expect(counts["R"] > 20, "reset marked in OLED mode", counts)
+    no_crash()
+
 
 def explain_failure():
     """What was on the screen, so a failure can be told apart from an emulator hiccup."""

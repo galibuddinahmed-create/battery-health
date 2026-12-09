@@ -15,10 +15,10 @@ class HealthGaugeView(context: Context, attrs: AttributeSet? = null) : View(cont
 
     private var percent: Int? = null
     private var hintOnly = false
-    private var accentColor = context.getColor(R.color.brand)
+    private var accentColor = context.themeColor(R.attr.brandColor)
 
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = context.getColor(R.color.gauge_track)
+        color = context.themeColor(R.attr.gaugeTrack)
         style = Paint.Style.STROKE
         strokeWidth = px(8.5f)
         strokeCap = Paint.Cap.ROUND
@@ -40,7 +40,7 @@ class HealthGaugeView(context: Context, attrs: AttributeSet? = null) : View(cont
     }
 
     private val batteryOutlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = context.getColor(R.color.ink_muted)
+        color = context.themeColor(R.attr.inkMuted)
         style = Paint.Style.STROKE
         strokeWidth = px(2f)
     }

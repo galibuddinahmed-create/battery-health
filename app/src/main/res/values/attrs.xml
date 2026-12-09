@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="brandColor" format="color" />
+    <attr name="brandOn" format="color" />
+    <attr name="brandSoft" format="color" />
+    <attr name="bgCanvas" format="color" />
+    <attr name="bgCard" format="color" />
+    <attr name="bgCardStroke" format="color" />
+    <attr name="bgSurfaceSubtle" format="color" />
+    <attr name="bgDivider" format="color" />
+    <attr name="inkPrimary" format="color" />
+    <attr name="inkSecondary" format="color" />
+    <attr name="inkMuted" format="color" />
+    <attr name="statusGood" format="color" />
+    <attr name="statusGoodSoft" format="color" />
+    <attr name="statusWarn" format="color" />
+    <attr name="statusWarnSoft" format="color" />
+    <attr name="statusBad" format="color" />
+    <attr name="statusBadSoft" format="color" />
+    <attr name="gaugeTrack" format="color" />
+    <attr name="chartSeries" format="color" />
+    <attr name="chartReset" format="color" />
+    <attr name="chartGrid" format="color" />
+    <attr name="chartLabel" format="color" />
+    <attr name="chartInk" format="color" />
+    <attr name="chartPill" format="color" />
+</resources>

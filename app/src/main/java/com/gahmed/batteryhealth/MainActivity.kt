@@ -7,6 +7,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -19,6 +20,7 @@ import android.text.InputType
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.view.WindowInsetsController
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -54,19 +56,18 @@ class MainActivity : Activity() {
     private lateinit var device: Device
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        prefs = Prefs(this)
+        val resolved = applySelectedTheme()
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        applySystemBarAppearance(resolved)
         findViewById<View>(R.id.root).padForSystemBars()
-        prefs = Prefs(this)
         device = BatteryReader.device(this)
 
-        stylePill(
-            findViewById(R.id.tvOfflineBadge),
-            getString(R.string.offline_badge),
-            R.color.status_good,
-            R.color.status_good_soft,
-        )
-
+        findViewById<Button>(R.id.btnTheme).apply {
+            text = prefs.themeMode.shortLabel
+            setOnClickListener { askTheme() }
+        }
         findViewById<Button>(R.id.btnMeasure).setOnClickListener { measurePressed() }
         findViewById<Button>(R.id.btnCapacity).setOnClickListener { askCapacity() }
         findViewById<Button>(R.id.btnAppSettings).setOnClickListener { openAppSettings() }
@@ -77,6 +78,46 @@ class MainActivity : Activity() {
             report.visibility = if (show) View.VISIBLE else View.GONE
             if (show) report.text = reportText()
         }
+    }
+
+    private fun applySelectedTheme(): ResolvedTheme {
+        val systemNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        val resolved = ThemeResolver.resolve(prefs.themeMode, systemNight)
+        setTheme(
+            when (resolved) {
+                ResolvedTheme.LIGHT -> R.style.AppTheme_Light
+                ResolvedTheme.DARK -> R.style.AppTheme_Dark
+                ResolvedTheme.OLED -> R.style.AppTheme_Oled
+            },
+        )
+        return resolved
+    }
+
+    private fun applySystemBarAppearance(resolved: ResolvedTheme) {
+        val controller = window.insetsController ?: return
+        val light = resolved == ResolvedTheme.LIGHT
+        val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+            WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+        controller.setSystemBarsAppearance(if (light) mask else 0, mask)
+    }
+
+    private fun askTheme() {
+        val modes = ThemeMode.entries
+        val labels = modes.map { it.label }.toTypedArray()
+        val current = modes.indexOf(prefs.themeMode).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle("Appearance")
+            .setSingleChoiceItems(labels, current) { dialog, which ->
+                val chosen = modes[which]
+                dialog.dismiss()
+                if (chosen != prefs.themeMode) {
+                    prefs.themeMode = chosen
+                    recreate()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     override fun onStart() {
@@ -101,7 +142,11 @@ class MainActivity : Activity() {
         verdicts = if (rated == null) emptyList() else runs.map { CapacityEstimator.judge(it, rated) }
         health = if (rated == null) null else CapacityEstimator.health(verdicts, rated)
 
-        val subtitle = if (rated != null) "${device.model} · ${number(rated)} mAh" else device.model
+        val subtitle = if (rated != null) {
+            "${device.model} · ${number(rated)} mAh · Offline"
+        } else {
+            "${device.model} · Offline"
+        }
         setText(R.id.tvDeviceSubtitle, subtitle)
         setText(
             R.id.btnCapacity,
@@ -140,29 +185,29 @@ class MainActivity : Activity() {
         when {
             rated == null -> {
                 tvHealth.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
-                tvHealth.setTextColor(getColor(R.color.ink_secondary))
+                tvHealth.setTextColor(themeColor(R.attr.inkSecondary))
                 tvHealth.text = "Not measured yet"
                 tvCapacity.visibility = View.GONE
-                stylePill(tvBadge, "Setup needed", R.color.ink_secondary, R.color.surface_subtle)
-                gauge.setHealth(null, getColor(R.color.ink_muted), isHint = true)
+                stylePill(tvBadge, "Setup needed", R.attr.inkSecondary, R.attr.bgSurfaceSubtle)
+                gauge.setHealth(null, themeColor(R.attr.inkMuted), isHint = true)
                 note = "First set the capacity when new, from your phone’s spec sheet."
             }
             result != null -> {
-                val (fgRes, bgRes) = healthPalette(result.percent)
+                val (fgAttr, bgAttr) = healthPalette(result.percent)
                 tvHealth.setTextSize(TypedValue.COMPLEX_UNIT_SP, 40f)
-                tvHealth.setTextColor(getColor(fgRes))
+                tvHealth.setTextColor(themeColor(fgAttr))
                 tvHealth.text = if (result.provisional) "~${result.percent}%" else "${result.percent}%"
                 tvCapacity.visibility = View.VISIBLE
                 tvCapacity.text = "${number(result.mah)} of ${number(rated)} mAh"
-                gauge.setHealth(result.percent, getColor(fgRes), isHint = false)
+                gauge.setHealth(result.percent, themeColor(fgAttr), isHint = false)
 
                 if (result.provisional) {
-                    stylePill(tvBadge, "Provisional · ${result.charges}/$needed", R.color.status_warn, R.color.status_warn_soft)
+                    stylePill(tvBadge, "Provisional · ${result.charges}/$needed", R.attr.statusWarn, R.attr.statusWarnSoft)
                     note = "Provisional estimate from ${result.charges} of $needed measured charges. Measure ${needed - result.charges} more for a steady result."
                 } else {
                     val spreadText = result.spreadPercent?.let { " · ±$it%" }.orEmpty()
                     val label = if (result.goodCharges >= 2) "Verified$spreadText" else "Estimated$spreadText"
-                    stylePill(tvBadge, label, fgRes, bgRes)
+                    stylePill(tvBadge, label, fgAttr, bgAttr)
                     val used = minOf(result.charges, CapacityEstimator.CHARGES_AVERAGED)
                     val verifiedPart = if (result.goodCharges > 0) " (${result.goodCharges} dual-verified)" else ""
                     note = "Weighted median of your last $used charges$verifiedPart. Wider charges with matching counter and current carry more weight."
@@ -171,17 +216,17 @@ class MainActivity : Activity() {
             else -> {
                 val hint = Readings.counterHintPercent(now, saved, rated)
                 tvHealth.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
-                tvHealth.setTextColor(getColor(R.color.ink_secondary))
+                tvHealth.setTextColor(themeColor(R.attr.inkSecondary))
                 tvHealth.text = "Not measured yet"
                 if (hint != null) {
                     tvCapacity.visibility = View.VISIBLE
                     tvCapacity.text = "Counter hints ~$hint% (unchecked)"
-                    gauge.setHealth(hint, getColor(R.color.ink_muted), isHint = true)
+                    gauge.setHealth(hint, themeColor(R.attr.inkMuted), isHint = true)
                 } else {
                     tvCapacity.visibility = View.GONE
-                    gauge.setHealth(null, getColor(R.color.ink_muted), isHint = true)
+                    gauge.setHealth(null, themeColor(R.attr.inkMuted), isHint = true)
                 }
-                stylePill(tvBadge, "0/$needed charges", R.color.ink_secondary, R.color.surface_subtle)
+                stylePill(tvBadge, "0/$needed charges", R.attr.inkSecondary, R.attr.bgSurfaceSubtle)
                 val hintText = hint
                     ?.let { " The phone’s charge counter hints at roughly $it%, but measuring a full charge checks it." }
                     .orEmpty()
@@ -197,14 +242,14 @@ class MainActivity : Activity() {
         val tvCycles = findViewById<TextView>(R.id.tvCycles)
         val tvBadge = findViewById<TextView>(R.id.tvCyclesBadge)
         tvCycles.text = cycles?.let(::number) ?: "Not reported"
-        tvCycles.setTextColor(getColor(if (cycles != null) R.color.ink_primary else R.color.ink_muted))
+        tvCycles.setTextColor(themeColor(if (cycles != null) R.attr.inkPrimary else R.attr.inkMuted))
 
         val drops = HistoryFormat.drops(saved)
         val validHistory = saved.mapNotNull { r -> Readings.cycles(r.cycleRaw)?.let { r.time to it } }
         when {
             drops.isNotEmpty() -> {
                 tvBadge.visibility = View.VISIBLE
-                stylePill(tvBadge, "Reset detected", R.color.status_bad, R.color.status_bad_soft)
+                stylePill(tvBadge, "Reset detected", R.attr.statusBad, R.attr.statusBadSoft)
             }
             validHistory.size >= 2 -> {
                 val first = validHistory.first()
@@ -216,7 +261,7 @@ class MainActivity : Activity() {
                 ).toInt()
                 if (delta >= 0 && days >= 1) {
                     tvBadge.visibility = View.VISIBLE
-                    stylePill(tvBadge, "+${number(delta)} in ${days}d", R.color.ink_secondary, R.color.surface_subtle)
+                    stylePill(tvBadge, "+${number(delta)} in ${days}d", R.attr.inkSecondary, R.attr.bgSurfaceSubtle)
                 } else {
                     tvBadge.visibility = View.GONE
                 }
@@ -252,7 +297,7 @@ class MainActivity : Activity() {
         } else {
             btn.text = "Measure this charge"
             btn.setBackgroundResource(R.drawable.btn_primary)
-            btn.setTextColor(getColor(R.color.brand_on))
+            btn.setTextColor(themeColor(R.attr.brandOn))
         }
 
         val level = now.levelPercent ?: 0
@@ -264,7 +309,7 @@ class MainActivity : Activity() {
             pb.max = live.targetSpan
             pb.progress = live.span.coerceIn(0, live.targetSpan)
             if (live.waitingForCharger) {
-                stylePill(badge, "Waiting", R.color.status_warn, R.color.status_warn_soft)
+                stylePill(badge, "Waiting", R.attr.statusWarn, R.attr.statusWarnSoft)
                 tvProgress.text = "Waiting for charger…"
                 tvElapsed.text = ""
                 tvPreview.visibility = View.GONE
@@ -273,8 +318,8 @@ class MainActivity : Activity() {
                 stylePill(
                     badge,
                     if (ready) "Ready to finish" else "Measuring",
-                    R.color.status_good,
-                    R.color.status_good_soft,
+                    R.attr.statusGood,
+                    R.attr.statusGoodSoft,
                 )
                 val from = live.startLevel ?: level
                 val to = live.currentLevel ?: level
@@ -301,13 +346,13 @@ class MainActivity : Activity() {
                 else -> ""
             }
             if (level > highest) {
-                stylePill(badge, "Above $highest%", R.color.ink_secondary, R.color.surface_subtle)
+                stylePill(badge, "Above $highest%", R.attr.inkSecondary, R.attr.bgSurfaceSubtle)
                 setText(
                     R.id.tvMeasure,
                     "Battery is at $level%. Measuring needs to start at $highest% or lower — around 20–30% is best.",
                 )
             } else {
-                stylePill(badge, "Ready", R.color.status_good, R.color.status_good_soft)
+                stylePill(badge, "Ready", R.attr.statusGood, R.attr.statusGoodSoft)
                 setText(
                     R.id.tvMeasure,
                     "Tap the button, plug in, and let it climb at least ${CapacityEstimator.MIN_SPAN + 1} points (to ${level + CapacityEstimator.MIN_SPAN + 1}% or more). Screen can be off; don’t swipe the app away.$tempNote",
@@ -429,7 +474,6 @@ class MainActivity : Activity() {
             ).apply { this.topMargin = topMargin }
         }
 
-        // Top row: date + span on left, health % on right
         val topRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -441,7 +485,7 @@ class MainActivity : Activity() {
                 ""
             }
             text = "${day(run.start)}$range"
-            setTextColor(getColor(R.color.ink_primary))
+            setTextColor(themeColor(R.attr.inkPrimary))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -454,12 +498,12 @@ class MainActivity : Activity() {
             if (mah != null && pct != null) {
                 val h = pct.roundToInt().coerceAtMost(100)
                 text = "$h%"
-                setTextColor(getColor(healthPalette(h).first))
+                setTextColor(themeColor(healthPalette(h).first))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
                 typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             } else {
                 text = "Not used"
-                setTextColor(getColor(R.color.ink_muted))
+                setTextColor(themeColor(R.attr.inkMuted))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             }
@@ -467,7 +511,6 @@ class MainActivity : Activity() {
         topRow.addView(rightVal)
         box.addView(topRow)
 
-        // Badge + mAh row
         val badgeRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -484,16 +527,16 @@ class MainActivity : Activity() {
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         when {
-            verdict.problem != null -> stylePill(pill, "Skipped", R.color.status_bad, R.color.status_bad_soft)
-            verdict.confidence == Confidence.GOOD -> stylePill(pill, "Verified", R.color.status_good, R.color.status_good_soft)
-            else -> stylePill(pill, "Low confidence", R.color.status_warn, R.color.status_warn_soft)
+            verdict.problem != null -> stylePill(pill, "Skipped", R.attr.statusBad, R.attr.statusBadSoft)
+            verdict.confidence == Confidence.GOOD -> stylePill(pill, "Verified", R.attr.statusGood, R.attr.statusGoodSoft)
+            else -> stylePill(pill, "Low confidence", R.attr.statusWarn, R.attr.statusWarnSoft)
         }
         badgeRow.addView(pill)
 
         if (mah != null) {
             val mahView = TextView(this).apply {
                 text = "${number(mah.roundToInt())} mAh"
-                setTextColor(getColor(R.color.ink_secondary))
+                setTextColor(themeColor(R.attr.inkSecondary))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -506,7 +549,7 @@ class MainActivity : Activity() {
         Wording.fitSummary(run)?.let { fit ->
             val fitView = TextView(this).apply {
                 text = "· $fit"
-                setTextColor(getColor(R.color.ink_muted))
+                setTextColor(themeColor(R.attr.inkMuted))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -517,7 +560,6 @@ class MainActivity : Activity() {
         }
         box.addView(badgeRow)
 
-        // Reason / raw breakdown / warnings
         val notes = mutableListOf<String>()
         if (verdict.problem != null) {
             notes += Wording.problemReason(verdict).replaceFirstChar { it.uppercase() }
@@ -541,7 +583,7 @@ class MainActivity : Activity() {
         if (notes.isNotEmpty()) {
             val noteView = TextView(this).apply {
                 text = notes.joinToString("\n")
-                setTextColor(getColor(R.color.ink_secondary))
+                setTextColor(themeColor(R.attr.inkSecondary))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
                 setLineSpacing(0f, 1.2f)
                 layoutParams = LinearLayout.LayoutParams(
@@ -591,18 +633,18 @@ class MainActivity : Activity() {
         val temp = now.temperatureTenths
         if (temp != null) {
             tvTemp.text = "${oneDecimal(temp / 10.0)} °C"
-            val (label, color) = when {
-                temp > 450 -> "Too hot" to R.color.status_bad
-                temp > 400 -> "Warm" to R.color.status_warn
-                temp < 100 -> "Too cold" to R.color.status_bad
-                else -> "Normal" to R.color.ink_secondary
+            val (label, colorAttr) = when {
+                temp > 450 -> "Too hot" to R.attr.statusBad
+                temp > 400 -> "Warm" to R.attr.statusWarn
+                temp < 100 -> "Too cold" to R.attr.statusBad
+                else -> "Normal" to R.attr.inkSecondary
             }
             tvTempSub.text = label
-            tvTempSub.setTextColor(getColor(color))
+            tvTempSub.setTextColor(themeColor(colorAttr))
         } else {
             tvTemp.text = "–"
             tvTempSub.text = "Not reported"
-            tvTempSub.setTextColor(getColor(R.color.ink_secondary))
+            tvTempSub.setTextColor(themeColor(R.attr.inkSecondary))
         }
 
         val watts = Readings.watts(now)
@@ -641,7 +683,7 @@ class MainActivity : Activity() {
         val drops = HistoryFormat.drops(saved)
         if (drops.isNotEmpty()) {
             alert.visibility = View.VISIBLE
-            (alert.background?.mutate() as? GradientDrawable)?.setColor(getColor(R.color.status_bad_soft))
+            (alert.background?.mutate() as? GradientDrawable)?.setColor(themeColor(R.attr.statusBadSoft))
             alert.text = drops.joinToString("\n") {
                 "⚠ Cycle count fell from ${number(it.from)} to ${number(it.to)} on ${day(it.time)} (an update reset it, or a new battery)."
             }
@@ -654,8 +696,8 @@ class MainActivity : Activity() {
             if (i > 0) {
                 list.addView(
                     View(this).apply {
-                        setBackgroundColor(getColor(R.color.divider))
-                        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1))
+                        setBackgroundColor(themeColor(R.attr.bgDivider))
+                        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, maxOf(1, dp(1)))
                     },
                 )
             }
@@ -666,14 +708,14 @@ class MainActivity : Activity() {
             }
             val left = TextView(this).apply {
                 text = shortDay(reading.time)
-                setTextColor(getColor(R.color.ink_secondary))
+                setTextColor(themeColor(R.attr.inkSecondary))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
             val right = TextView(this).apply {
                 val cycles = Readings.cycles(reading.cycleRaw)?.let { "${number(it)} cycles" } ?: "not reported"
                 text = cycles
-                setTextColor(getColor(R.color.ink_primary))
+                setTextColor(themeColor(R.attr.inkPrimary))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             }
@@ -708,15 +750,15 @@ class MainActivity : Activity() {
     }
 
     private fun healthPalette(percent: Int): Pair<Int, Int> = when {
-        percent >= 85 -> R.color.status_good to R.color.status_good_soft
-        percent >= 70 -> R.color.status_warn to R.color.status_warn_soft
-        else -> R.color.status_bad to R.color.status_bad_soft
+        percent >= 85 -> R.attr.statusGood to R.attr.statusGoodSoft
+        percent >= 70 -> R.attr.statusWarn to R.attr.statusWarnSoft
+        else -> R.attr.statusBad to R.attr.statusBadSoft
     }
 
-    private fun stylePill(view: TextView, text: String, textColorRes: Int, bgColorRes: Int) {
+    private fun stylePill(view: TextView, text: String, textColorAttr: Int, bgColorAttr: Int) {
         view.text = text
-        view.setTextColor(getColor(textColorRes))
-        (view.background?.mutate() as? GradientDrawable)?.setColor(getColor(bgColorRes))
+        view.setTextColor(themeColor(textColorAttr))
+        (view.background?.mutate() as? GradientDrawable)?.setColor(themeColor(bgColorAttr))
     }
 
     private fun setText(id: Int, text: String) {

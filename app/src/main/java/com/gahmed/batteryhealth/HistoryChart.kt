@@ -38,17 +38,17 @@ class HistoryChart(context: Context, attrs: AttributeSet? = null) : View(context
     private fun px(dp: Float) = dp * density
     private fun sp(value: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, value, resources.displayMetrics)
 
-    private val seriesColor = context.getColor(R.color.chart_series)
-    private val resetColor = context.getColor(R.color.chart_reset)
+    private val seriesColor = context.themeColor(R.attr.chartSeries)
+    private val resetColor = context.themeColor(R.attr.chartReset)
 
     private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = context.getColor(R.color.chart_grid)
+        color = context.themeColor(R.attr.chartGrid)
         style = Paint.Style.STROKE
         strokeWidth = px(1f)
         pathEffect = DashPathEffect(floatArrayOf(px(4f), px(4f)), 0f)
     }
     private val crosshairPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = context.getColor(R.color.chart_grid)
+        color = context.themeColor(R.attr.chartGrid)
         style = Paint.Style.STROKE
         strokeWidth = px(1.2f)
     }
@@ -63,7 +63,7 @@ class HistoryChart(context: Context, attrs: AttributeSet? = null) : View(context
         style = Paint.Style.FILL
     }
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = seriesColor }
-    private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.card) }
+    private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.themeColor(R.attr.bgCard) }
     private val resetLinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = resetColor
         style = Paint.Style.STROKE
@@ -82,20 +82,20 @@ class HistoryChart(context: Context, attrs: AttributeSet? = null) : View(context
 
     // Sized from sp, so the labels follow the phone's font-size setting.
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = context.getColor(R.color.chart_label)
+        color = context.themeColor(R.attr.chartLabel)
         textSize = sp(11.5f)
     }
     private val valuePillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = context.getColor(R.color.chart_pill)
+        color = context.themeColor(R.attr.chartPill)
         style = Paint.Style.FILL
     }
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = context.getColor(R.color.chart_ink)
+        color = context.themeColor(R.attr.chartInk)
         textSize = sp(12f)
         isFakeBoldText = true
     }
     private val emptyFramePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = context.getColor(R.color.chart_grid)
+        color = context.themeColor(R.attr.chartGrid)
         style = Paint.Style.STROKE
         strokeWidth = px(1.2f)
         pathEffect = DashPathEffect(floatArrayOf(px(6f), px(5f)), 0f)

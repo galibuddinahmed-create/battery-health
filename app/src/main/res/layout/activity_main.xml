@@ -40,14 +40,24 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:textColor="@color/ink_muted"
+                    android:textColor="?attr/inkMuted"
                     android:textSize="13sp" />
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/tvOfflineBadge"
-                style="@style/Pill"
-                android:text="@string/offline_badge" />
+            <Button
+                android:id="@+id/btnTheme"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/btn_pill"
+                android:fontFamily="sans-serif-medium"
+                android:minHeight="36dp"
+                android:minWidth="0dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:stateListAnimator="@null"
+                android:textAllCaps="false"
+                android:textColor="?attr/inkPrimary"
+                android:textSize="12.5sp" />
         </LinearLayout>
 
         <!-- Hero Battery Health Card -->
@@ -94,7 +104,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:fontFamily="sans-serif-medium"
-                        android:textColor="@color/ink_primary"
+                        android:textColor="?attr/inkPrimary"
                         android:textSize="14sp" />
                 </LinearLayout>
 
@@ -135,7 +145,7 @@
                 android:id="@+id/tvCycles"
                 style="@style/BigValue"
                 android:layout_marginTop="6dp"
-                android:textColor="@color/ink_primary"
+                android:textColor="?attr/inkPrimary"
                 android:textSize="32sp" />
 
             <TextView
@@ -185,14 +195,14 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:fontFamily="sans-serif-medium"
-                        android:textColor="@color/ink_primary"
+                        android:textColor="?attr/inkPrimary"
                         android:textSize="14sp" />
 
                     <TextView
                         android:id="@+id/tvMeasureElapsed"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/ink_muted"
+                        android:textColor="?attr/inkMuted"
                         android:textSize="12.5sp" />
                 </LinearLayout>
 
@@ -210,7 +220,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:textColor="@color/ink_secondary"
+                    android:textColor="?attr/inkSecondary"
                     android:textSize="12.5sp"
                     android:visibility="gone" />
             </LinearLayout>
@@ -275,7 +285,7 @@
                 android:layout_height="1dp"
                 android:layout_marginTop="18dp"
                 android:layout_marginBottom="16dp"
-                android:background="@color/divider" />
+                android:background="?attr/bgDivider" />
 
             <TextView
                 style="@style/CardTitle"
@@ -422,7 +432,7 @@
                 android:background="@drawable/tile"
                 android:lineSpacingMultiplier="1.25"
                 android:padding="12dp"
-                android:textColor="@color/status_bad"
+                android:textColor="?attr/statusBad"
                 android:textSize="13.5sp"
                 android:visibility="gone" />
 
@@ -477,7 +487,7 @@
                 android:background="@drawable/tile"
                 android:fontFamily="monospace"
                 android:padding="12dp"
-                android:textColor="@color/ink_secondary"
+                android:textColor="?attr/inkSecondary"
                 android:textIsSelectable="true"
                 android:textSize="12sp"
                 android:visibility="gone" />

@@ -20,9 +20,14 @@ class Prefs(context: Context) {
             store.edit().putLong(MEASURING_SINCE, value).commit()
         }
 
+    var themeMode: ThemeMode
+        get() = ThemeMode.fromKey(store.getString(THEME_MODE, null))
+        set(value) = store.edit().putString(THEME_MODE, value.key).apply()
+
     private companion object {
         const val RATED = "rated_mah"
         const val MEASURING_SINCE = "measuring_since"
+        const val THEME_MODE = "theme_mode"
 
         /** Typical capacities from the makers' spec sheets. vermeer = POCO F6 Pro / Redmi K70. */
         val KNOWN_CAPACITIES = mapOf("vermeer" to 5000)

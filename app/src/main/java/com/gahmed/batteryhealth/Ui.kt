@@ -2,6 +2,7 @@ package com.gahmed.batteryhealth
 
 import android.content.Context
 import android.os.Build
+import android.util.TypedValue
 import android.view.View
 import android.view.WindowInsets
 import android.widget.Toast
@@ -11,6 +12,12 @@ inline fun <reified T : Any> Context.systemService(): T = getSystemService(T::cl
 fun Context.dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
 fun Context.toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+
+fun Context.themeColor(attr: Int): Int {
+    val tv = TypedValue()
+    check(theme.resolveAttribute(attr, tv, true)) { "Missing theme attribute $attr" }
+    return if (tv.resourceId != 0) getColor(tv.resourceId) else tv.data
+}
 
 /**
  * Android 15+ draws every app behind the status and navigation bars.

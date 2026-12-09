@@ -1,27 +1,83 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Used by adaptive launcher icon and foreground notification -->
     <color name="brand">#137E52</color>
-    <color name="brand_on">#FFFFFF</color>
-    <color name="brand_soft">#E6F4ED</color>
-    <color name="background">#F1F4F2</color>
-    <color name="card">#FFFFFF</color>
-    <color name="card_stroke">#E2E8E5</color>
-    <color name="surface_subtle">#F5F8F6</color>
-    <color name="divider">#E8EDEA</color>
-    <color name="ink_primary">#111815</color>
-    <color name="ink_secondary">#52605A</color>
-    <color name="ink_muted">#75847E</color>
-    <color name="status_good">#137E52</color>
-    <color name="status_good_soft">#E6F4ED</color>
-    <color name="status_warn">#B4690E</color>
-    <color name="status_warn_soft">#FEF3E2</color>
-    <color name="status_bad">#C73838</color>
-    <color name="status_bad_soft">#FDECEC</color>
-    <color name="gauge_track">#E4EAE7</color>
-    <color name="chart_series">#2563EB</color>
-    <color name="chart_reset">#DC2626</color>
-    <color name="chart_grid">#E3E8E5</color>
-    <color name="chart_label">#606E68</color>
-    <color name="chart_ink">#111815</color>
-    <color name="chart_pill">#EEF2F0</color>
+
+    <!-- Light palette -->
+    <color name="light_brand">#137E52</color>
+    <color name="light_brand_on">#FFFFFF</color>
+    <color name="light_brand_soft">#E6F4ED</color>
+    <color name="light_background">#F1F4F2</color>
+    <color name="light_card">#FFFFFF</color>
+    <color name="light_card_stroke">#E2E8E5</color>
+    <color name="light_surface_subtle">#F5F8F6</color>
+    <color name="light_divider">#E8EDEA</color>
+    <color name="light_ink_primary">#111815</color>
+    <color name="light_ink_secondary">#52605A</color>
+    <color name="light_ink_muted">#75847E</color>
+    <color name="light_status_good">#137E52</color>
+    <color name="light_status_good_soft">#E6F4ED</color>
+    <color name="light_status_warn">#B4690E</color>
+    <color name="light_status_warn_soft">#FEF3E2</color>
+    <color name="light_status_bad">#C73838</color>
+    <color name="light_status_bad_soft">#FDECEC</color>
+    <color name="light_gauge_track">#E4EAE7</color>
+    <color name="light_chart_series">#2563EB</color>
+    <color name="light_chart_reset">#DC2626</color>
+    <color name="light_chart_grid">#E3E8E5</color>
+    <color name="light_chart_label">#606E68</color>
+    <color name="light_chart_ink">#111815</color>
+    <color name="light_chart_pill">#EEF2F0</color>
+
+    <!-- Soft dark palette -->
+    <color name="dark_brand">#34C782</color>
+    <color name="dark_brand_on">#062417</color>
+    <color name="dark_brand_soft">#153325</color>
+    <color name="dark_background">#0D1110</color>
+    <color name="dark_card">#171C1A</color>
+    <color name="dark_card_stroke">#262E2A</color>
+    <color name="dark_surface_subtle">#202724</color>
+    <color name="dark_divider">#262E2A</color>
+    <color name="dark_ink_primary">#EFF4F1</color>
+    <color name="dark_ink_secondary">#A3B0AA</color>
+    <color name="dark_ink_muted">#77857F</color>
+    <color name="dark_status_good">#34C782</color>
+    <color name="dark_status_good_soft">#153325</color>
+    <color name="dark_status_warn">#F5A623</color>
+    <color name="dark_status_warn_soft">#332511</color>
+    <color name="dark_status_bad">#F26363</color>
+    <color name="dark_status_bad_soft">#36191A</color>
+    <color name="dark_gauge_track">#2A332F</color>
+    <color name="dark_chart_series">#4F94F8</color>
+    <color name="dark_chart_reset">#EF4444</color>
+    <color name="dark_chart_grid">#2C3430</color>
+    <color name="dark_chart_label">#9AA7A1</color>
+    <color name="dark_chart_ink">#EFF4F1</color>
+    <color name="dark_chart_pill">#242C28</color>
+
+    <!-- True OLED pitch-black palette (#000000 canvas & cards for zero pixel glow on AMOLED) -->
+    <color name="oled_brand">#34D38B</color>
+    <color name="oled_brand_on">#041F13</color>
+    <color name="oled_brand_soft">#0D261B</color>
+    <color name="oled_background">#000000</color>
+    <color name="oled_card">#000000</color>
+    <color name="oled_card_stroke">#1E2622</color>
+    <color name="oled_surface_subtle">#0B0F0D</color>
+    <color name="oled_divider">#1A221E</color>
+    <color name="oled_ink_primary">#F3F7F5</color>
+    <color name="oled_ink_secondary">#9EACA6</color>
+    <color name="oled_ink_muted">#707E78</color>
+    <color name="oled_status_good">#34D38B</color>
+    <color name="oled_status_good_soft">#0D261B</color>
+    <color name="oled_status_warn">#F7AE2E</color>
+    <color name="oled_status_warn_soft">#281D0B</color>
+    <color name="oled_status_bad">#F46A6A</color>
+    <color name="oled_status_bad_soft">#2B1213</color>
+    <color name="oled_gauge_track">#1A221E</color>
+    <color name="oled_chart_series">#529BFF</color>
+    <color name="oled_chart_reset">#F04444</color>
+    <color name="oled_chart_grid">#1D2521</color>
+    <color name="oled_chart_label">#8E9D96</color>
+    <color name="oled_chart_ink">#F3F7F5</color>
+    <color name="oled_chart_pill">#121815</color>
 </resources>
