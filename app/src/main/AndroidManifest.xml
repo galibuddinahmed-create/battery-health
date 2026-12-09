@@ -40,7 +40,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Measures battery capacity during one charge, started by the user, until the charger is unplugged" />
+                android:value="Measures battery capacity during a charge (manually or via opt-in auto-measure) while plugged in" />
         </service>
     </application>
 

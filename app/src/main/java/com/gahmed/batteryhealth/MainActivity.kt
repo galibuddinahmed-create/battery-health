@@ -26,6 +26,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.Switch
 import android.widget.TextView
 import java.time.Instant
 import java.time.ZoneId
@@ -52,6 +53,7 @@ class MainActivity : Activity() {
     private var verdicts: List<Verdict> = emptyList()
     private var health: Health? = null
     private var wasMeasuring = false
+    private var syncingAutoSwitch = false
     private lateinit var prefs: Prefs
     private lateinit var device: Device
 
@@ -70,6 +72,10 @@ class MainActivity : Activity() {
         }
         findViewById<Button>(R.id.btnMeasure).setOnClickListener { measurePressed() }
         findViewById<Button>(R.id.btnCapacity).setOnClickListener { askCapacity() }
+        findViewById<Switch>(R.id.swAutoMeasure).setOnCheckedChangeListener { _, checked ->
+            if (!syncingAutoSwitch) autoMeasureToggled(checked)
+        }
+        findViewById<Button>(R.id.btnStandbyNotif).setOnClickListener { openStandbyNotificationSettings() }
         findViewById<Button>(R.id.btnAppSettings).setOnClickListener { openAppSettings() }
         findViewById<Button>(R.id.btnCopy).setOnClickListener { copyReadings() }
         findViewById<Button>(R.id.btnShow).setOnClickListener {
@@ -124,8 +130,9 @@ class MainActivity : Activity() {
         super.onStart()
         recent.clear()
         MeasureService.saveIfCutOff(this)
+        MeasureService.ensureAutoRunning(this)
         History.record(this, BatteryReader.read(this))
-        wasMeasuring = MeasureService.isRunning
+        wasMeasuring = MeasureService.isActivelyMeasuring
         reload()
         handler.post(tick)
     }
@@ -158,7 +165,7 @@ class MainActivity : Activity() {
     }
 
     private fun update() {
-        val measuring = MeasureService.isRunning
+        val measuring = MeasureService.isActivelyMeasuring
         if (wasMeasuring && !measuring) reload()
         wasMeasuring = measuring
 
@@ -168,6 +175,7 @@ class MainActivity : Activity() {
         showHealth(now)
         showCycles(now)
         showMeasuring(now, measuring)
+        showAutoMeasure()
         showDetails(now)
     }
 
@@ -315,12 +323,12 @@ class MainActivity : Activity() {
                 tvPreview.visibility = View.GONE
             } else {
                 val ready = live.span >= live.targetSpan
-                stylePill(
-                    badge,
-                    if (ready) "Ready to finish" else "Measuring",
-                    R.attr.statusGood,
-                    R.attr.statusGoodSoft,
-                )
+                val badgeText = when {
+                    ready -> "Ready to finish"
+                    live.automatic -> "Auto-measuring"
+                    else -> "Measuring"
+                }
+                stylePill(badge, badgeText, R.attr.statusGood, R.attr.statusGoodSoft)
                 val from = live.startLevel ?: level
                 val to = live.currentLevel ?: level
                 tvProgress.text = "$from% → $to%  ·  ${live.span} of ${live.targetSpan} pts"
@@ -345,24 +353,122 @@ class MainActivity : Activity() {
                 temp != null && temp < 120 -> " Battery is cold (${oneDecimal(temp / 10.0)} °C) — warming up gives a cleaner reading."
                 else -> ""
             }
-            if (level > highest) {
-                stylePill(badge, "Above $highest%", R.attr.inkSecondary, R.attr.bgSurfaceSubtle)
-                setText(
-                    R.id.tvMeasure,
-                    "Battery is at $level%. Measuring needs to start at $highest% or lower — around 20–30% is best.",
-                )
-            } else {
-                stylePill(badge, "Ready", R.attr.statusGood, R.attr.statusGoodSoft)
-                setText(
-                    R.id.tvMeasure,
-                    "Tap the button, plug in, and let it climb at least ${CapacityEstimator.MIN_SPAN + 1} points (to ${level + CapacityEstimator.MIN_SPAN + 1}% or more). Screen can be off; don’t swipe the app away.$tempNote",
-                )
+            when {
+                MeasureService.isInStandby && MeasureService.isSkippingHighLevel -> {
+                    stylePill(badge, "Standby · >$highest%", R.attr.inkSecondary, R.attr.bgSurfaceSubtle)
+                    setText(
+                        R.id.tvMeasure,
+                        "Auto-measure is standing by. Plugged in at $level% — automatic recording starts when you plug in at $highest% or lower.",
+                    )
+                }
+                MeasureService.isInStandby -> {
+                    stylePill(badge, "Auto-measure on", R.attr.statusGood, R.attr.statusGoodSoft)
+                    setText(
+                        R.id.tvMeasure,
+                        "Standing by with zero wake lock. Your next charge starting at $highest% or lower will be measured automatically — or tap below to start manually.$tempNote",
+                    )
+                }
+                level > highest -> {
+                    stylePill(badge, "Above $highest%", R.attr.inkSecondary, R.attr.bgSurfaceSubtle)
+                    setText(
+                        R.id.tvMeasure,
+                        "Battery is at $level%. Measuring needs to start at $highest% or lower — around 20–30% is best.",
+                    )
+                }
+                else -> {
+                    stylePill(badge, "Ready", R.attr.statusGood, R.attr.statusGoodSoft)
+                    setText(
+                        R.id.tvMeasure,
+                        "Tap the button, plug in, and let it climb at least ${CapacityEstimator.MIN_SPAN + 1} points (to ${level + CapacityEstimator.MIN_SPAN + 1}% or more). Screen can be off; don’t swipe the app away.$tempNote",
+                    )
+                }
+            }
+        }
+    }
+
+    private fun showAutoMeasure() {
+        val enabled = prefs.autoMeasure
+        val sw = findViewById<Switch>(R.id.swAutoMeasure)
+        if (sw.isChecked != enabled) {
+            syncingAutoSwitch = true
+            sw.isChecked = enabled
+            syncingAutoSwitch = false
+        }
+        val hintBox = findViewById<LinearLayout>(R.id.boxAutoHint)
+        if (!enabled) {
+            hintBox.visibility = View.GONE
+            return
+        }
+        hintBox.visibility = View.VISIBLE
+        val hidden = Notifier.isStandbyHidden(this)
+        val tvStatus = findViewById<TextView>(R.id.tvAutoNotifStatus)
+        val btn = findViewById<Button>(R.id.btnStandbyNotif)
+        if (hidden) {
+            tvStatus.setTextColor(themeColor(R.attr.statusGood))
+            tvStatus.text = "✓ Standby notification is hidden — your shade stays clean while Auto-measure runs."
+            btn.setText(R.string.notif_settings)
+        } else {
+            tvStatus.setTextColor(themeColor(R.attr.inkSecondary))
+            tvStatus.text = "Want a clean notification shade? Tap below and switch off “Waiting for charger” — Auto-measure keeps running."
+            btn.setText(R.string.hide_standby_notif)
+        }
+    }
+
+    private fun autoMeasureToggled(enabled: Boolean) {
+        if (!enabled) {
+            MeasureService.disableAuto(this)
+            toast("Auto-measure turned off.")
+            update()
+            return
+        }
+        if (prefs.ratedMah == null) {
+            syncingAutoSwitch = true
+            findViewById<Switch>(R.id.swAutoMeasure).isChecked = false
+            syncingAutoSwitch = false
+            askCapacity()
+            return
+        }
+        prefs.autoMeasure = true
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_AUTO_NOTIFICATIONS)
+        } else {
+            startAutoMeasuring()
+        }
+    }
+
+    private fun startAutoMeasuring() {
+        if (!prefs.autoMeasure) return
+        if (MeasureService.startAuto(this)) {
+            toast("Auto-measure is on. Plug in at ${CapacityEstimator.HIGHEST_START}% or lower to record automatically.")
+            handler.postDelayed({ update() }, 300)
+        } else {
+            prefs.autoMeasure = false
+            toast("Couldn’t start Auto-measure. Try toggling it again.")
+            update()
+        }
+    }
+
+    private fun openStandbyNotificationSettings() {
+        val channelIntent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            putExtra(Settings.EXTRA_CHANNEL_ID, Notifier.CHANNEL_STANDBY)
+        }
+        val appNotifIntent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        }
+        try {
+            startActivity(channelIntent)
+        } catch (e: Exception) {
+            try {
+                startActivity(appNotifIntent)
+            } catch (e2: Exception) {
+                openAppSettings()
             }
         }
     }
 
     private fun measurePressed() {
-        if (MeasureService.isRunning) {
+        if (MeasureService.isActivelyMeasuring) {
             MeasureService.stop()
             update()
             return
@@ -386,7 +492,10 @@ class MainActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         // Measuring works without the notification, so start whatever the answer was.
-        if (requestCode == REQUEST_NOTIFICATIONS) startMeasuring()
+        when (requestCode) {
+            REQUEST_NOTIFICATIONS -> startMeasuring()
+            REQUEST_AUTO_NOTIFICATIONS -> startAutoMeasuring()
+        }
     }
 
     private fun startMeasuring() {
@@ -782,6 +891,7 @@ class MainActivity : Activity() {
         const val CHARGES_LISTED = 5
         const val RUNS_IN_REPORT = 10
         const val REQUEST_NOTIFICATIONS = 1
+        const val REQUEST_AUTO_NOTIFICATIONS = 2
         val RATED_RANGE = 1000..20_000
     }
 }

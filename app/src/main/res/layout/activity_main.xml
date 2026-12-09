@@ -240,10 +240,82 @@
                 style="@style/SecondaryButton"
                 android:layout_marginTop="10dp" />
 
+            <!-- Auto-measure toggle -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
+                android:background="@drawable/tile"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="10dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/auto_measure_title"
+                            android:textColor="?attr/inkPrimary"
+                            android:textSize="14.5sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:lineSpacingMultiplier="1.2"
+                            android:text="@string/auto_measure_subtitle"
+                            android:textColor="?attr/inkSecondary"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+
+                    <Switch
+                        android:id="@+id/swAutoMeasure"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/boxAutoHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tvAutoNotifStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:lineSpacingMultiplier="1.2"
+                        android:textColor="?attr/inkSecondary"
+                        android:textSize="12.5sp" />
+
+                    <Button
+                        android:id="@+id/btnStandbyNotif"
+                        style="@style/SecondaryButton"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/btn_surface"
+                        android:minHeight="40dp"
+                        android:text="@string/hide_standby_notif" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/tile"
                 android:orientation="vertical"
                 android:padding="12dp">

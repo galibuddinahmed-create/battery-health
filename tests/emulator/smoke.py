@@ -277,6 +277,36 @@ def test_stop_from_notification():
     shell("cmd statusbar collapse")
 
 
+def test_auto_measure():
+    power("capacity", "30")
+    power("ac", "off")
+    power("status", "discharging")
+    time.sleep(2)
+    to_top()
+    sw = find(with_id("swAutoMeasure"), whole=True)
+    expect(sw is not None, "Auto-measure switch on screen")
+    tap(sw)
+    time.sleep(3)
+    expect(measuring(), "auto-measure standby service started")
+    expect(not awake_lock(), "no wake lock while in auto-measure standby")
+
+    power("ac", "on")
+    power("status", "charging")
+    time.sleep(3)
+    expect(awake_lock(), "auto-measure automatically started measuring on plug-in")
+
+    power("ac", "off")
+    power("status", "discharging")
+    time.sleep(2)
+    sw = find(with_id("swAutoMeasure"), whole=True)
+    tap(sw)
+    time.sleep(3)
+    expect(not measuring(), "turning off auto-measure stops service")
+    expect(not awake_lock(), "wake lock released after turning off auto-measure")
+    # Brief top-up (< 40 pts) must not clutter history.
+    expect(len(runs()) == 2, "auto-measure brief plug-in did not clutter history", runs())
+
+
 def test_filled_screen():
     """The screen as it will look with data like the owner's phone gives."""
     shell(f"am force-stop {PKG}")
@@ -362,6 +392,7 @@ if __name__ == "__main__":
         test_simulated_charge()
         test_killed_while_measuring()
         test_stop_from_notification()
+        test_auto_measure()
         test_filled_screen()
         no_crash()
     except BaseException:

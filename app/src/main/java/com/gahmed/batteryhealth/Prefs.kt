@@ -24,10 +24,15 @@ class Prefs(context: Context) {
         get() = ThemeMode.fromKey(store.getString(THEME_MODE, null))
         set(value) = store.edit().putString(THEME_MODE, value.key).apply()
 
+    var autoMeasure: Boolean
+        get() = store.getBoolean(AUTO_MEASURE, false)
+        set(value) = store.edit().putBoolean(AUTO_MEASURE, value).commit()
+
     private companion object {
         const val RATED = "rated_mah"
         const val MEASURING_SINCE = "measuring_since"
         const val THEME_MODE = "theme_mode"
+        const val AUTO_MEASURE = "auto_measure"
 
         /** Typical capacities from the makers' spec sheets. vermeer = POCO F6 Pro / Redmi K70. */
         val KNOWN_CAPACITIES = mapOf("vermeer" to 5000)

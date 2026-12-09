@@ -5,7 +5,11 @@
     <string name="health_title">Battery health</string>
     <string name="cycles_title">Charge cycles</string>
     <string name="measure_title">Measure a charge</string>
-    <string name="xiaomi_tip">HyperOS tip: tap App settings → Battery saver → No restrictions so measuring isn’t paused with the screen off.</string>
+    <string name="auto_measure_title">Auto-measure charges</string>
+    <string name="auto_measure_subtitle">Automatically records charges starting at 54% or lower. Idle standby uses no wake lock.</string>
+    <string name="hide_standby_notif">Hide standby notification</string>
+    <string name="notif_settings">Notification settings</string>
+    <string name="xiaomi_tip">HyperOS tip: tap App settings → Battery saver → No restrictions (and Autostart for Auto-measure after reboots).</string>
     <string name="app_settings">App settings</string>
     <string name="trends_title">History charts</string>
     <string name="health_chart_title">Health per measured charge</string>
