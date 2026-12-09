@@ -90,7 +90,7 @@ object CapacityEstimator {
     const val HIGHEST_PERCENT = 115.0
     const val CHARGES_FOR_RESULT = 3
     const val CHARGES_AVERAGED = 5
-    const val MIN_LINEARITY_R2 = 0.97
+    const val MIN_LINEARITY_R2 = 0.985
 
     private const val AGREEMENT = 0.10
     private const val TIGHT_AGREEMENT = 0.05

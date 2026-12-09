@@ -200,7 +200,10 @@ class CapacityEstimatorTest {
         )
         val verdict = judged(samples)
         assertNull(verdict.problem)
-        assertTrue("expected R^2 < 0.97, got ${verdict.run.counterR2}", (verdict.run.counterR2 ?: 1.0) < 0.97)
+        assertTrue(
+            "expected R^2 < ${CapacityEstimator.MIN_LINEARITY_R2}, got ${verdict.run.counterR2}",
+            (verdict.run.counterR2 ?: 1.0) < CapacityEstimator.MIN_LINEARITY_R2,
+        )
         assertTrue(verdict.nonLinear)
         assertEquals(Confidence.LOW, verdict.confidence)
     }
