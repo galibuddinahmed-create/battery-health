@@ -4,174 +4,482 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:clipToPadding="false"
-    android:fillViewport="true">
+    android:fillViewport="true"
+    android:overScrollMode="ifContentScrolls">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:paddingStart="16dp"
+        android:paddingTop="14dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="28dp">
 
-        <TextView
-            style="@style/Title"
-            android:text="@string/app_name" />
+        <!-- Header -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp">
 
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/Title"
+                    android:text="@string/app_name" />
+
+                <TextView
+                    android:id="@+id/tvDeviceSubtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textColor="@color/ink_muted"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvOfflineBadge"
+                style="@style/Pill"
+                android:text="@string/offline_badge" />
+        </LinearLayout>
+
+        <!-- Hero Battery Health Card -->
         <LinearLayout style="@style/Card">
 
-            <TextView
-                style="@style/CardTitle"
-                android:text="@string/health_title" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/tvHealth"
-                style="@style/BigValue" />
+                <TextView
+                    style="@style/CardKicker"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="@string/health_title" />
+
+                <TextView
+                    android:id="@+id/tvHealthBadge"
+                    style="@style/Pill" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvHealth"
+                        style="@style/BigValue" />
+
+                    <TextView
+                        android:id="@+id/tvHealthCapacity"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:textColor="@color/ink_primary"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <com.gahmed.batteryhealth.HealthGaugeView
+                    android:id="@+id/gaugeHealth"
+                    android:layout_width="86dp"
+                    android:layout_height="86dp" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/tvHealthNote"
-                style="@style/Note" />
+                style="@style/Note"
+                android:layout_marginTop="10dp" />
         </LinearLayout>
 
+        <!-- Charge Cycles Card -->
         <LinearLayout style="@style/Card">
 
-            <TextView
-                style="@style/CardTitle"
-                android:text="@string/cycles_title" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/CardKicker"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="@string/cycles_title" />
+
+                <TextView
+                    android:id="@+id/tvCyclesBadge"
+                    style="@style/Pill"
+                    android:visibility="gone" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/tvCycles"
-                style="@style/BigValue" />
+                style="@style/BigValue"
+                android:layout_marginTop="6dp"
+                android:textColor="@color/ink_primary"
+                android:textSize="32sp" />
 
             <TextView
                 android:id="@+id/tvCyclesNote"
                 style="@style/Note" />
         </LinearLayout>
 
+        <!-- Measure a Charge Card -->
         <LinearLayout style="@style/Card">
 
-            <TextView
-                style="@style/CardTitle"
-                android:text="@string/measure_title" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/tvMeasure"
-                style="@style/Body" />
+                <TextView
+                    style="@style/CardKicker"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="@string/measure_title" />
 
-            <Button
-                android:id="@+id/btnMeasure"
+                <TextView
+                    android:id="@+id/tvMeasureBadge"
+                    style="@style/Pill" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/boxMeasureLive"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:backgroundTint="@color/brand"
-                android:minHeight="56dp"
-                android:textColor="#FFFFFF"
-                android:textSize="17sp" />
+                android:background="@drawable/tile"
+                android:orientation="vertical"
+                android:padding="12dp"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvMeasureProgress"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
+                        android:textColor="@color/ink_primary"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/tvMeasureElapsed"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/ink_muted"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+
+                <ProgressBar
+                    android:id="@+id/pbMeasure"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="8dp"
+                    android:layout_marginTop="8dp"
+                    android:max="40"
+                    android:progressDrawable="@drawable/progress_measure" />
+
+                <TextView
+                    android:id="@+id/tvMeasurePreview"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:textColor="@color/ink_secondary"
+                    android:textSize="12.5sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvMeasure"
+                style="@style/Body"
+                android:layout_marginTop="10dp" />
+
+            <Button
+                android:id="@+id/btnMeasure"
+                style="@style/PrimaryButton"
+                android:layout_marginTop="14dp" />
 
             <Button
                 android:id="@+id/btnCapacity"
-                style="?android:attr/borderlessButtonStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
+                style="@style/SecondaryButton"
+                android:layout_marginTop="10dp" />
 
-            <TextView
-                style="@style/Note"
-                android:text="@string/xiaomi_tip" />
-
-            <Button
-                android:id="@+id/btnAppSettings"
-                style="?android:attr/borderlessButtonStyle"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/app_settings" />
+                android:layout_marginTop="12dp"
+                android:background="@drawable/tile"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <TextView
+                    style="@style/Note"
+                    android:layout_marginTop="0dp"
+                    android:text="@string/xiaomi_tip" />
+
+                <Button
+                    android:id="@+id/btnAppSettings"
+                    style="@style/SecondaryButton"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/btn_surface"
+                    android:minHeight="42dp"
+                    android:text="@string/app_settings" />
+            </LinearLayout>
         </LinearLayout>
 
+        <!-- Charts Card -->
         <LinearLayout style="@style/Card">
 
             <TextView
+                style="@style/CardKicker"
+                android:text="@string/trends_title" />
+
+            <TextView
                 style="@style/CardTitle"
+                android:layout_marginTop="10dp"
                 android:text="@string/health_chart_title" />
 
             <com.gahmed.batteryhealth.HistoryChart
                 android:id="@+id/chartHealth"
                 android:layout_width="match_parent"
-                android:layout_height="180dp" />
+                android:layout_height="190dp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="18dp"
+                android:layout_marginBottom="16dp"
+                android:background="@color/divider" />
 
             <TextView
                 style="@style/CardTitle"
-                android:layout_marginTop="20dp"
                 android:text="@string/cycles_chart_title" />
 
             <com.gahmed.batteryhealth.HistoryChart
                 android:id="@+id/chartCycles"
                 android:layout_width="match_parent"
-                android:layout_height="180dp" />
+                android:layout_height="190dp" />
 
             <TextView
                 style="@style/Note"
+                android:layout_marginTop="8dp"
                 android:text="@string/chart_hint" />
         </LinearLayout>
 
+        <!-- Measured Charges Card -->
         <LinearLayout style="@style/Card">
 
             <TextView
-                style="@style/CardTitle"
+                style="@style/CardKicker"
                 android:text="@string/charges_title" />
 
             <TextView
                 android:id="@+id/tvCharges"
-                style="@style/Body" />
+                style="@style/Note"
+                android:layout_marginTop="6dp" />
+
+            <LinearLayout
+                android:id="@+id/listCharges"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical" />
         </LinearLayout>
 
+        <!-- Right Now Telemetry Grid Card -->
         <LinearLayout style="@style/Card">
 
             <TextView
-                style="@style/CardTitle"
+                style="@style/CardKicker"
+                android:text="@string/now_title" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    style="@style/Tile"
+                    android:layout_marginEnd="6dp">
+
+                    <TextView
+                        style="@style/TileLabel"
+                        android:text="Charge" />
+
+                    <TextView
+                        android:id="@+id/tvNowLevel"
+                        style="@style/TileValue" />
+
+                    <TextView
+                        android:id="@+id/tvNowState"
+                        style="@style/TileSub" />
+                </LinearLayout>
+
+                <LinearLayout
+                    style="@style/Tile"
+                    android:layout_marginStart="6dp">
+
+                    <TextView
+                        style="@style/TileLabel"
+                        android:text="Temperature" />
+
+                    <TextView
+                        android:id="@+id/tvNowTemp"
+                        style="@style/TileValue" />
+
+                    <TextView
+                        android:id="@+id/tvNowTempSub"
+                        style="@style/TileSub" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    style="@style/Tile"
+                    android:layout_marginEnd="6dp">
+
+                    <TextView
+                        style="@style/TileLabel"
+                        android:text="Power" />
+
+                    <TextView
+                        android:id="@+id/tvNowPower"
+                        style="@style/TileValue" />
+
+                    <TextView
+                        android:id="@+id/tvNowCurrent"
+                        style="@style/TileSub" />
+                </LinearLayout>
+
+                <LinearLayout
+                    style="@style/Tile"
+                    android:layout_marginStart="6dp">
+
+                    <TextView
+                        style="@style/TileLabel"
+                        android:text="Voltage" />
+
+                    <TextView
+                        android:id="@+id/tvNowVoltage"
+                        style="@style/TileValue" />
+
+                    <TextView
+                        android:id="@+id/tvNowCondition"
+                        style="@style/TileSub" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Daily History Card -->
+        <LinearLayout style="@style/Card">
+
+            <TextView
+                style="@style/CardKicker"
                 android:text="@string/history_title" />
 
             <TextView
-                android:id="@+id/tvHistory"
-                style="@style/Body" />
+                android:id="@+id/tvHistorySummary"
+                style="@style/Note"
+                android:layout_marginTop="6dp" />
+
+            <TextView
+                android:id="@+id/tvHistoryAlert"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/tile"
+                android:lineSpacingMultiplier="1.25"
+                android:padding="12dp"
+                android:textColor="@color/status_bad"
+                android:textSize="13.5sp"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/listHistory"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical" />
         </LinearLayout>
 
+        <!-- Diagnostics Card -->
         <LinearLayout style="@style/Card">
 
             <TextView
-                style="@style/CardTitle"
-                android:text="@string/now_title" />
-
-            <TextView
-                android:id="@+id/tvDetails"
-                style="@style/Body" />
-        </LinearLayout>
-
-        <LinearLayout style="@style/Card">
-
-            <TextView
-                style="@style/CardTitle"
+                style="@style/CardKicker"
                 android:text="@string/check_title" />
 
             <TextView
                 style="@style/Note"
+                android:layout_marginTop="6dp"
                 android:text="@string/privacy" />
 
-            <Button
-                android:id="@+id/btnCopy"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="@string/copy_readings" />
+                android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/btnShow"
-                style="?android:attr/borderlessButtonStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/show_readings" />
+                <Button
+                    android:id="@+id/btnCopy"
+                    style="@style/SecondaryButton"
+                    android:layout_width="0dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:text="@string/copy_readings" />
+
+                <Button
+                    android:id="@+id/btnShow"
+                    style="@style/SecondaryButton"
+                    android:layout_width="0dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:text="@string/show_readings" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/tvReport"
-                style="@style/Note"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/tile"
                 android:fontFamily="monospace"
+                android:padding="12dp"
+                android:textColor="@color/ink_secondary"
                 android:textIsSelectable="true"
+                android:textSize="12sp"
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>

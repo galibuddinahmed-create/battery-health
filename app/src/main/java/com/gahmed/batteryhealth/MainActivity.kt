@@ -7,20 +7,28 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.text.InputType
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -35,6 +43,7 @@ class MainActivity : Activity() {
     }
 
     private val dateFormat = DateTimeFormatter.ofPattern("d MMM yyyy")
+    private val shortDateFormat = DateTimeFormatter.ofPattern("d MMM")
     private val recent = ArrayDeque<Snapshot>()
     private var saved: List<DayReading> = emptyList()
     private var runs: List<ChargeRun> = emptyList()
@@ -50,14 +59,23 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.root).padForSystemBars()
         prefs = Prefs(this)
         device = BatteryReader.device(this)
+
+        stylePill(
+            findViewById(R.id.tvOfflineBadge),
+            getString(R.string.offline_badge),
+            R.color.status_good,
+            R.color.status_good_soft,
+        )
+
         findViewById<Button>(R.id.btnMeasure).setOnClickListener { measurePressed() }
         findViewById<Button>(R.id.btnCapacity).setOnClickListener { askCapacity() }
         findViewById<Button>(R.id.btnAppSettings).setOnClickListener { openAppSettings() }
         findViewById<Button>(R.id.btnCopy).setOnClickListener { copyReadings() }
         findViewById<Button>(R.id.btnShow).setOnClickListener {
             val report = findViewById<TextView>(R.id.tvReport)
-            report.visibility = if (report.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-            report.text = reportText()
+            val show = report.visibility != View.VISIBLE
+            report.visibility = if (show) View.VISIBLE else View.GONE
+            if (show) report.text = reportText()
         }
     }
 
@@ -82,7 +100,13 @@ class MainActivity : Activity() {
         val rated = prefs.ratedMah
         verdicts = if (rated == null) emptyList() else runs.map { CapacityEstimator.judge(it, rated) }
         health = if (rated == null) null else CapacityEstimator.health(verdicts, rated)
-        setText(R.id.btnCapacity, rated?.let { "Capacity when new: ${number(it)} mAh (change)" } ?: "Set capacity when new")
+
+        val subtitle = if (rated != null) "${device.model} · ${number(rated)} mAh" else device.model
+        setText(R.id.tvDeviceSubtitle, subtitle)
+        setText(
+            R.id.btnCapacity,
+            rated?.let { "Capacity when new: ${number(it)} mAh (change)" } ?: "Set capacity when new",
+        )
         showCharges()
         showHistory()
         showCharts()
@@ -96,83 +120,200 @@ class MainActivity : Activity() {
         val now = BatteryReader.read(this)
         recent.addLast(now)
         while (recent.size > SAMPLES_KEPT) recent.removeFirst()
-        showCycles(now)
         showHealth(now)
+        showCycles(now)
         showMeasuring(now, measuring)
         showDetails(now)
-    }
-
-    private fun showCycles(now: Snapshot) {
-        val cycles = Readings.cycles(now.cycleRaw)
-        setText(R.id.tvCycles, cycles?.let(::number) ?: "Not reported")
-        setText(
-            R.id.tvCyclesNote,
-            when {
-                cycles != null ->
-                    "Counted by the phone itself. One cycle is 100% of charge used, which can be spread over several charges."
-                now.cycleRaw == 0 ->
-                    "Your phone doesn’t report this. It answered 0, which on a used phone means the count isn’t kept or isn’t shared with apps."
-                else -> "Your phone doesn’t report this."
-            },
-        )
     }
 
     private fun showHealth(now: Snapshot) {
         val rated = prefs.ratedMah
         val result = health
         val needed = CapacityEstimator.CHARGES_FOR_RESULT
-        val value: String
+
+        val tvHealth = findViewById<TextView>(R.id.tvHealth)
+        val tvCapacity = findViewById<TextView>(R.id.tvHealthCapacity)
+        val tvBadge = findViewById<TextView>(R.id.tvHealthBadge)
+        val gauge = findViewById<HealthGaugeView>(R.id.gaugeHealth)
+
         val note: String
         when {
             rated == null -> {
-                value = "Not measured yet"
+                tvHealth.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
+                tvHealth.setTextColor(getColor(R.color.ink_secondary))
+                tvHealth.text = "Not measured yet"
+                tvCapacity.visibility = View.GONE
+                stylePill(tvBadge, "Setup needed", R.color.ink_secondary, R.color.surface_subtle)
+                gauge.setHealth(null, getColor(R.color.ink_muted), isHint = true)
                 note = "First set the capacity when new, from your phone’s spec sheet."
             }
             result != null -> {
-                value = "About ${result.percent}%"
-                val capacity = "Holds about ${number(result.mah)} of its ${number(rated)} mAh."
-                note = if (result.provisional) {
-                    "Provisional: ${result.charges} of $needed measured charges done. $capacity"
+                val (fgRes, bgRes) = healthPalette(result.percent)
+                tvHealth.setTextSize(TypedValue.COMPLEX_UNIT_SP, 40f)
+                tvHealth.setTextColor(getColor(fgRes))
+                tvHealth.text = if (result.provisional) "~${result.percent}%" else "${result.percent}%"
+                tvCapacity.visibility = View.VISIBLE
+                tvCapacity.text = "${number(result.mah)} of ${number(rated)} mAh"
+                gauge.setHealth(result.percent, getColor(fgRes), isHint = false)
+
+                if (result.provisional) {
+                    stylePill(tvBadge, "Provisional · ${result.charges}/$needed", R.color.status_warn, R.color.status_warn_soft)
+                    note = "Provisional estimate from ${result.charges} of $needed measured charges. Measure ${needed - result.charges} more for a steady result."
                 } else {
+                    val spreadText = result.spreadPercent?.let { " · ±$it%" }.orEmpty()
+                    val label = if (result.goodCharges >= 2) "Verified$spreadText" else "Estimated$spreadText"
+                    stylePill(tvBadge, label, fgRes, bgRes)
                     val used = minOf(result.charges, CapacityEstimator.CHARGES_AVERAGED)
-                    "$capacity An estimate from your last $used measured charges, so it can be a few points out."
+                    val verifiedPart = if (result.goodCharges > 0) " (${result.goodCharges} dual-verified)" else ""
+                    note = "Weighted median of your last $used charges$verifiedPart. Wider charges with matching counter and current carry more weight."
                 }
             }
             else -> {
-                value = "Not measured yet"
-                val hint = counterHint(now, rated)
-                    ?.let { " The phone’s own counter hints at roughly $it%, but that is one unchecked reading." }
+                val hint = Readings.counterHintPercent(now, saved, rated)
+                tvHealth.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
+                tvHealth.setTextColor(getColor(R.color.ink_secondary))
+                tvHealth.text = "Not measured yet"
+                if (hint != null) {
+                    tvCapacity.visibility = View.VISIBLE
+                    tvCapacity.text = "Counter hints ~$hint% (unchecked)"
+                    gauge.setHealth(hint, getColor(R.color.ink_muted), isHint = true)
+                } else {
+                    tvCapacity.visibility = View.GONE
+                    gauge.setHealth(null, getColor(R.color.ink_muted), isHint = true)
+                }
+                stylePill(tvBadge, "0/$needed charges", R.color.ink_secondary, R.color.surface_subtle)
+                val hintText = hint
+                    ?.let { " The phone’s charge counter hints at roughly $it%, but measuring a full charge checks it." }
                     .orEmpty()
-                note = "Measure $needed charges to get your figure.$hint"
+                note = "Measure $needed charges to build a reliable health estimate.$hintText"
             }
         }
         val reported = Readings.healthPercent(now.stateOfHealth)?.let { " Your phone itself reports $it%." }.orEmpty()
-        setText(R.id.tvHealth, value)
         setText(R.id.tvHealthNote, note + reported)
     }
 
-    /** Only in mid-range, where the level follows the counter best. */
-    private fun counterHint(now: Snapshot, rated: Int): Int? {
-        if (now.levelPercent !in 30..95) return null
-        val percent = Readings.impliedFullMah(now)?.let { it * 100.0 / rated } ?: return null
-        if (percent !in CapacityEstimator.LOWEST_PERCENT..CapacityEstimator.HIGHEST_PERCENT) return null
-        return percent.roundToInt().coerceAtMost(100)
+    private fun showCycles(now: Snapshot) {
+        val cycles = Readings.cycles(now.cycleRaw)
+        val tvCycles = findViewById<TextView>(R.id.tvCycles)
+        val tvBadge = findViewById<TextView>(R.id.tvCyclesBadge)
+        tvCycles.text = cycles?.let(::number) ?: "Not reported"
+        tvCycles.setTextColor(getColor(if (cycles != null) R.color.ink_primary else R.color.ink_muted))
+
+        val drops = HistoryFormat.drops(saved)
+        val validHistory = saved.mapNotNull { r -> Readings.cycles(r.cycleRaw)?.let { r.time to it } }
+        when {
+            drops.isNotEmpty() -> {
+                tvBadge.visibility = View.VISIBLE
+                stylePill(tvBadge, "Reset detected", R.color.status_bad, R.color.status_bad_soft)
+            }
+            validHistory.size >= 2 -> {
+                val first = validHistory.first()
+                val last = validHistory.last()
+                val delta = last.second - first.second
+                val days = ChronoUnit.DAYS.between(
+                    Instant.ofEpochMilli(first.first).atZone(ZoneId.systemDefault()).toLocalDate(),
+                    Instant.ofEpochMilli(last.first).atZone(ZoneId.systemDefault()).toLocalDate(),
+                ).toInt()
+                if (delta >= 0 && days >= 1) {
+                    tvBadge.visibility = View.VISIBLE
+                    stylePill(tvBadge, "+${number(delta)} in ${days}d", R.color.ink_secondary, R.color.surface_subtle)
+                } else {
+                    tvBadge.visibility = View.GONE
+                }
+            }
+            else -> tvBadge.visibility = View.GONE
+        }
+
+        setText(
+            R.id.tvCyclesNote,
+            when {
+                cycles != null ->
+                    "Counted by the phone itself. One cycle is 100% of charge used, which can be spread across several charges."
+                now.cycleRaw == 0 ->
+                    "Your phone doesn’t report this. It answered 0, which on a used phone means the count isn’t kept or isn’t shared."
+                else -> "Your phone doesn’t report this."
+            },
+        )
     }
 
     private fun showMeasuring(now: Snapshot, measuring: Boolean) {
-        setText(R.id.btnMeasure, if (measuring) "Stop measuring" else "Measure this charge")
+        val btn = findViewById<Button>(R.id.btnMeasure)
+        val badge = findViewById<TextView>(R.id.tvMeasureBadge)
+        val liveBox = findViewById<LinearLayout>(R.id.boxMeasureLive)
+        val pb = findViewById<ProgressBar>(R.id.pbMeasure)
+        val tvProgress = findViewById<TextView>(R.id.tvMeasureProgress)
+        val tvElapsed = findViewById<TextView>(R.id.tvMeasureElapsed)
+        val tvPreview = findViewById<TextView>(R.id.tvMeasurePreview)
+
+        if (measuring) {
+            btn.text = "Stop measuring"
+            btn.setBackgroundResource(R.drawable.btn_stop)
+            btn.setTextColor(Color.WHITE)
+        } else {
+            btn.text = "Measure this charge"
+            btn.setBackgroundResource(R.drawable.btn_primary)
+            btn.setTextColor(getColor(R.color.brand_on))
+        }
+
         val level = now.levelPercent ?: 0
         val highest = CapacityEstimator.HIGHEST_START
-        setText(
-            R.id.tvMeasure,
-            when {
-                measuring -> MeasureService.status() ?: "Measuring…"
-                level > highest ->
-                    "The battery is at $level%. Measuring needs to start at $highest% or lower, so come back when it has run down. Starting around 20–30% is best."
-                else ->
-                    "Tap the button, then plug in and let it climb at least ${CapacityEstimator.MIN_SPAN + 1} points (to ${level + CapacityEstimator.MIN_SPAN + 1}% or more). You can turn the screen off, but don’t swipe the app away."
-            },
-        )
+        val live = MeasureService.liveStatus()
+
+        if (measuring && live != null) {
+            liveBox.visibility = View.VISIBLE
+            pb.max = live.targetSpan
+            pb.progress = live.span.coerceIn(0, live.targetSpan)
+            if (live.waitingForCharger) {
+                stylePill(badge, "Waiting", R.color.status_warn, R.color.status_warn_soft)
+                tvProgress.text = "Waiting for charger…"
+                tvElapsed.text = ""
+                tvPreview.visibility = View.GONE
+            } else {
+                val ready = live.span >= live.targetSpan
+                stylePill(
+                    badge,
+                    if (ready) "Ready to finish" else "Measuring",
+                    R.color.status_good,
+                    R.color.status_good_soft,
+                )
+                val from = live.startLevel ?: level
+                val to = live.currentLevel ?: level
+                tvProgress.text = "$from% → $to%  ·  ${live.span} of ${live.targetSpan} pts"
+                val mins = (live.elapsedMs / 60_000L).toInt()
+                tvElapsed.text = if (mins < 1) "<1 min" else "$mins min"
+                val rated = prefs.ratedMah
+                val preview = live.previewMah
+                if (preview != null && rated != null) {
+                    val pct = (preview * 100.0 / rated).roundToInt().coerceIn(1, 100)
+                    tvPreview.visibility = View.VISIBLE
+                    tvPreview.text = "Live preview: ~${number(preview)} mAh (~$pct%)"
+                } else {
+                    tvPreview.visibility = View.GONE
+                }
+            }
+            setText(R.id.tvMeasure, live.statusText)
+        } else {
+            liveBox.visibility = View.GONE
+            val temp = now.temperatureTenths
+            val tempNote = when {
+                temp != null && temp > 430 -> " Battery is warm (${oneDecimal(temp / 10.0)} °C) — letting it cool gives a cleaner reading."
+                temp != null && temp < 120 -> " Battery is cold (${oneDecimal(temp / 10.0)} °C) — warming up gives a cleaner reading."
+                else -> ""
+            }
+            if (level > highest) {
+                stylePill(badge, "Above $highest%", R.color.ink_secondary, R.color.surface_subtle)
+                setText(
+                    R.id.tvMeasure,
+                    "Battery is at $level%. Measuring needs to start at $highest% or lower — around 20–30% is best.",
+                )
+            } else {
+                stylePill(badge, "Ready", R.color.status_good, R.color.status_good_soft)
+                setText(
+                    R.id.tvMeasure,
+                    "Tap the button, plug in, and let it climb at least ${CapacityEstimator.MIN_SPAN + 1} points (to ${level + CapacityEstimator.MIN_SPAN + 1}% or more). Screen can be off; don’t swipe the app away.$tempNote",
+                )
+            }
+        }
     }
 
     private fun measurePressed() {
@@ -249,9 +390,168 @@ class MainActivity : Activity() {
     }
 
     private fun showCharges() {
-        val text = verdicts.takeLast(CHARGES_LISTED).asReversed()
-            .joinToString("\n\n") { "${day(it.run.start)}\n${Wording.charge(it)}" }
-        setText(R.id.tvCharges, text.ifEmpty { "No charges measured yet." })
+        val container = findViewById<LinearLayout>(R.id.listCharges)
+        container.removeAllViews()
+
+        if (verdicts.isEmpty()) {
+            setText(R.id.tvCharges, "No charges measured yet.")
+            return
+        }
+
+        val validCount = verdicts.count { it.mah != null }
+        val verifiedCount = verdicts.count { it.confidence == Confidence.GOOD }
+        val latest = verdicts.last()
+        val latestSummary = if (latest.mah != null && latest.percent != null) {
+            " · latest ${latest.percent.roundToInt().coerceAtMost(100)}%"
+        } else {
+            " · latest not used"
+        }
+        setText(
+            R.id.tvCharges,
+            "${verdicts.size} recorded · $validCount used ($verifiedCount verified)$latestSummary",
+        )
+
+        val recentList = verdicts.takeLast(CHARGES_LISTED).asReversed()
+        recentList.forEachIndexed { index, verdict ->
+            container.addView(buildChargeCard(verdict, topMargin = if (index == 0) 0 else dp(10)))
+        }
+    }
+
+    private fun buildChargeCard(verdict: Verdict, topMargin: Int): View {
+        val run = verdict.run
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.tile)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { this.topMargin = topMargin }
+        }
+
+        // Top row: date + span on left, health % on right
+        val topRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val leftTitle = TextView(this).apply {
+            val range = if (run.fromLevel != null && run.toLevel != null) {
+                "  ·  ${run.fromLevel}% → ${run.toLevel}%"
+            } else {
+                ""
+            }
+            text = "${day(run.start)}$range"
+            setTextColor(getColor(R.color.ink_primary))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        topRow.addView(leftTitle)
+
+        val mah = verdict.mah
+        val pct = verdict.percent
+        val rightVal = TextView(this).apply {
+            if (mah != null && pct != null) {
+                val h = pct.roundToInt().coerceAtMost(100)
+                text = "$h%"
+                setTextColor(getColor(healthPalette(h).first))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            } else {
+                text = "Not used"
+                setTextColor(getColor(R.color.ink_muted))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            }
+        }
+        topRow.addView(rightVal)
+        box.addView(topRow)
+
+        // Badge + mAh row
+        val badgeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { this.topMargin = dp(6) }
+        }
+
+        val pill = TextView(this).apply {
+            setBackgroundResource(R.drawable.pill)
+            setPadding(dp(8), dp(2), dp(8), dp(2))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+        when {
+            verdict.problem != null -> stylePill(pill, "Skipped", R.color.status_bad, R.color.status_bad_soft)
+            verdict.confidence == Confidence.GOOD -> stylePill(pill, "Verified", R.color.status_good, R.color.status_good_soft)
+            else -> stylePill(pill, "Low confidence", R.color.status_warn, R.color.status_warn_soft)
+        }
+        badgeRow.addView(pill)
+
+        if (mah != null) {
+            val mahView = TextView(this).apply {
+                text = "${number(mah.roundToInt())} mAh"
+                setTextColor(getColor(R.color.ink_secondary))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { marginStart = dp(8) }
+            }
+            badgeRow.addView(mahView)
+        }
+
+        Wording.fitSummary(run)?.let { fit ->
+            val fitView = TextView(this).apply {
+                text = "· $fit"
+                setTextColor(getColor(R.color.ink_muted))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { marginStart = dp(6) }
+            }
+            badgeRow.addView(fitView)
+        }
+        box.addView(badgeRow)
+
+        // Reason / raw breakdown / warnings
+        val notes = mutableListOf<String>()
+        if (verdict.problem != null) {
+            notes += Wording.problemReason(verdict).replaceFirstChar { it.uppercase() }
+        } else if (verdict.confidence == Confidence.LOW) {
+            notes += if (verdict.nonLinear) {
+                "Battery percentage jumped unevenly during this charge."
+            } else {
+                "Counter and current methods couldn’t confirm each other."
+            }
+        }
+        if (run.span >= CapacityEstimator.MIN_SPAN) {
+            val parts = listOfNotNull(
+                run.counterMah?.let { "Counter ${number(it.roundToInt())}" },
+                run.currentMah?.let { "Current ${number(it.roundToInt())}" },
+                run.counterAtFullMah?.let { "At 100% ${number(it.roundToInt())}" },
+            )
+            if (parts.isNotEmpty()) notes += parts.joinToString(" · ") + " mAh"
+            if (verdict.cellMismatch) notes += "⚠ Possible dual-cell reporting mismatch."
+            if (verdict.temperatureOutsideRange) notes += "⚠ Battery was outside 10–45 °C."
+        }
+        if (notes.isNotEmpty()) {
+            val noteView = TextView(this).apply {
+                text = notes.joinToString("\n")
+                setTextColor(getColor(R.color.ink_secondary))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                setLineSpacing(0f, 1.2f)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { this.topMargin = dp(6) }
+            }
+            box.addView(noteView)
+        }
+        return box
     }
 
     private fun showCharts() {
@@ -283,38 +583,104 @@ class MainActivity : Activity() {
             Charge.FULL -> "Full"
             Charge.UNKNOWN -> "Unknown"
         }
-        val lines = buildList {
-            add("Level: ${now.levelPercent?.let { "$it%" } ?: "–"}")
-            add("State: $state${now.pluggedInto?.let { " ($it)" } ?: ""}")
-            now.temperatureTenths?.let { add("Temperature: ${oneDecimal(it / 10.0)} °C") }
-            Readings.milliVolts(now.voltageRaw)?.let {
-                add("Voltage: ${String.format(Locale.getDefault(), "%.2f", it / 1000.0)} V")
+        setText(R.id.tvNowLevel, now.levelPercent?.let { "$it%" } ?: "–")
+        setText(R.id.tvNowState, state + (now.pluggedInto?.let { " · $it" } ?: ""))
+
+        val tvTemp = findViewById<TextView>(R.id.tvNowTemp)
+        val tvTempSub = findViewById<TextView>(R.id.tvNowTempSub)
+        val temp = now.temperatureTenths
+        if (temp != null) {
+            tvTemp.text = "${oneDecimal(temp / 10.0)} °C"
+            val (label, color) = when {
+                temp > 450 -> "Too hot" to R.color.status_bad
+                temp > 400 -> "Warm" to R.color.status_warn
+                temp < 100 -> "Too cold" to R.color.status_bad
+                else -> "Normal" to R.color.ink_secondary
             }
-            Readings.milliAmps(now.currentRaw, now.charge)?.let { add("Current: about ${number(it.roundToInt())} mA") }
-            Readings.watts(now)?.let { add("Charging power: about ${oneDecimal(it)} W") }
-            add("Condition: ${now.condition}")
+            tvTempSub.text = label
+            tvTempSub.setTextColor(getColor(color))
+        } else {
+            tvTemp.text = "–"
+            tvTempSub.text = "Not reported"
+            tvTempSub.setTextColor(getColor(R.color.ink_secondary))
         }
-        setText(R.id.tvDetails, lines.joinToString("\n"))
+
+        val watts = Readings.watts(now)
+        val ma = Readings.milliAmps(now.currentRaw, now.charge)
+        if (watts != null) {
+            setText(R.id.tvNowPower, "${oneDecimal(watts)} W")
+            setText(R.id.tvNowCurrent, ma?.let { "~${number(it.roundToInt())} mA" } ?: "Charging")
+        } else if (ma != null) {
+            setText(R.id.tvNowPower, "${number(ma.roundToInt())} mA")
+            setText(R.id.tvNowCurrent, if (now.charge == Charge.DISCHARGING) "Drawing" else state)
+        } else {
+            setText(R.id.tvNowPower, "–")
+            setText(R.id.tvNowCurrent, "Not reported")
+        }
+
+        val mv = Readings.milliVolts(now.voltageRaw)
+        setText(R.id.tvNowVoltage, mv?.let { String.format(Locale.getDefault(), "%.2f V", it / 1000.0) } ?: "–")
+        setText(R.id.tvNowCondition, now.condition)
     }
 
     private fun showHistory() {
-        val lines = buildList {
-            val first = saved.firstOrNull()
-            if (first == null) {
-                add("No readings saved yet.")
-            } else {
-                val days = if (saved.size == 1) "1 day" else "${saved.size} days"
-                add("$days saved since ${day(first.time)}.")
-                saved.takeLast(DAYS_LISTED).asReversed().forEach { reading ->
-                    val cycles = Readings.cycles(reading.cycleRaw)?.let { "${number(it)} cycles" } ?: "cycles not reported"
-                    add("${day(reading.time)}: $cycles")
-                }
-            }
-            HistoryFormat.drops(saved).forEach {
-                add("⚠ The count fell from ${number(it.from)} to ${number(it.to)} on ${day(it.time)} (an update reset it, or a new battery).")
-            }
+        val list = findViewById<LinearLayout>(R.id.listHistory)
+        val alert = findViewById<TextView>(R.id.tvHistoryAlert)
+        list.removeAllViews()
+
+        val first = saved.firstOrNull()
+        if (first == null) {
+            setText(R.id.tvHistorySummary, "No readings saved yet.")
+            alert.visibility = View.GONE
+            return
         }
-        setText(R.id.tvHistory, lines.joinToString("\n"))
+
+        val days = if (saved.size == 1) "1 day" else "${saved.size} days"
+        setText(R.id.tvHistorySummary, "$days saved since ${day(first.time)}.")
+
+        val drops = HistoryFormat.drops(saved)
+        if (drops.isNotEmpty()) {
+            alert.visibility = View.VISIBLE
+            (alert.background?.mutate() as? GradientDrawable)?.setColor(getColor(R.color.status_bad_soft))
+            alert.text = drops.joinToString("\n") {
+                "⚠ Cycle count fell from ${number(it.from)} to ${number(it.to)} on ${day(it.time)} (an update reset it, or a new battery)."
+            }
+        } else {
+            alert.visibility = View.GONE
+        }
+
+        val recentDays = saved.takeLast(DAYS_LISTED).asReversed()
+        recentDays.forEachIndexed { i, reading ->
+            if (i > 0) {
+                list.addView(
+                    View(this).apply {
+                        setBackgroundColor(getColor(R.color.divider))
+                        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1))
+                    },
+                )
+            }
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(2), dp(9), dp(2), dp(9))
+            }
+            val left = TextView(this).apply {
+                text = shortDay(reading.time)
+                setTextColor(getColor(R.color.ink_secondary))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val right = TextView(this).apply {
+                val cycles = Readings.cycles(reading.cycleRaw)?.let { "${number(it)} cycles" } ?: "not reported"
+                text = cycles
+                setTextColor(getColor(R.color.ink_primary))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            }
+            row.addView(left)
+            row.addView(right)
+            list.addView(row)
+        }
     }
 
     private fun copyReadings() {
@@ -327,6 +693,9 @@ class MainActivity : Activity() {
 
     private fun reportText(): String {
         val now = recent.lastOrNull() ?: BatteryReader.read(this)
+        val chargeLines = runs.takeLast(RUNS_IN_REPORT).flatMap { run ->
+            listOfNotNull(HistoryFormat.format(run), HistoryFormat.formatQuality(run))
+        }
         return Readings.report(
             device = device,
             snapshot = now,
@@ -334,8 +703,20 @@ class MainActivity : Activity() {
             recentCounters = recent.map { it.counterRaw },
             daysSaved = saved.size,
             ratedMah = prefs.ratedMah,
-            chargeLines = runs.takeLast(RUNS_IN_REPORT).map(HistoryFormat::format),
+            chargeLines = chargeLines,
         )
+    }
+
+    private fun healthPalette(percent: Int): Pair<Int, Int> = when {
+        percent >= 85 -> R.color.status_good to R.color.status_good_soft
+        percent >= 70 -> R.color.status_warn to R.color.status_warn_soft
+        else -> R.color.status_bad to R.color.status_bad_soft
+    }
+
+    private fun stylePill(view: TextView, text: String, textColorRes: Int, bgColorRes: Int) {
+        view.text = text
+        view.setTextColor(getColor(textColorRes))
+        (view.background?.mutate() as? GradientDrawable)?.setColor(getColor(bgColorRes))
     }
 
     private fun setText(id: Int, text: String) {
@@ -348,6 +729,9 @@ class MainActivity : Activity() {
 
     private fun day(time: Long): String =
         dateFormat.format(Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()))
+
+    private fun shortDay(time: Long): String =
+        shortDateFormat.format(Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()))
 
     private companion object {
         const val REFRESH_MS = 2_000L

@@ -1,11 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand">#1B8A5A</color>
-    <color name="background">#F3F5F4</color>
+    <color name="brand">#137E52</color>
+    <color name="brand_on">#FFFFFF</color>
+    <color name="brand_soft">#E6F4ED</color>
+    <color name="background">#F1F4F2</color>
     <color name="card">#FFFFFF</color>
-    <color name="chart_series">#2A78D6</color>
-    <color name="chart_reset">#D03B3B</color>
-    <color name="chart_grid">#E1E0D9</color>
-    <color name="chart_label">#6B6A66</color>
-    <color name="chart_ink">#0B0B0B</color>
+    <color name="card_stroke">#E2E8E5</color>
+    <color name="surface_subtle">#F5F8F6</color>
+    <color name="divider">#E8EDEA</color>
+    <color name="ink_primary">#111815</color>
+    <color name="ink_secondary">#52605A</color>
+    <color name="ink_muted">#75847E</color>
+    <color name="status_good">#137E52</color>
+    <color name="status_good_soft">#E6F4ED</color>
+    <color name="status_warn">#B4690E</color>
+    <color name="status_warn_soft">#FEF3E2</color>
+    <color name="status_bad">#C73838</color>
+    <color name="status_bad_soft">#FDECEC</color>
+    <color name="gauge_track">#E4EAE7</color>
+    <color name="chart_series">#2563EB</color>
+    <color name="chart_reset">#DC2626</color>
+    <color name="chart_grid">#E3E8E5</color>
+    <color name="chart_label">#606E68</color>
+    <color name="chart_ink">#111815</color>
+    <color name="chart_pill">#EEF2F0</color>
 </resources>

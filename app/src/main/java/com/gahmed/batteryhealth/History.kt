@@ -9,7 +9,8 @@ import java.time.ZoneId
 /**
  * One saved reading. A line in history.csv is:
  * D,time,level,raw cycles,raw counter,health,temperature (empty = not reported).
- * D is a daily reading and M a measured charge. Lines with any other first letter are skipped.
+ * D is a daily reading, M a measured charge, and Q optional fit-quality details for an M line.
+ * Lines with any other first letter are skipped.
  */
 data class DayReading(
     val time: Long,
@@ -31,6 +32,10 @@ object HistoryFormat {
     private const val FIELDS = 7
     private const val MEASURED = "M"
     private const val RUN_FIELDS = 13
+    private const val QUALITY = "Q"
+    private const val QUALITY_FIELDS = 5
+
+    private data class RunQuality(val counterR2: Double?, val currentR2: Double?, val sampleCount: Int?)
 
     fun format(reading: DayReading): String = listOf(
         DAILY,
@@ -61,7 +66,41 @@ object HistoryFormat {
         run.hottestTenths,
     ).joinToString(",") { it?.toString() ?: "" }
 
-    fun parseRuns(text: String): List<ChargeRun> = text.lineSequence().mapNotNull(::parseRun).toList()
+    /** Q,start,counterR2,currentR2,sampleCount — optional companion line to preserve M's 13 fields. */
+    fun formatQuality(run: ChargeRun): String? {
+        if (run.counterR2 == null && run.currentR2 == null && run.sampleCount == null) return null
+        return listOf(
+            QUALITY,
+            run.start,
+            run.counterR2,
+            run.currentR2,
+            run.sampleCount,
+        ).joinToString(",") { it?.toString() ?: "" }
+    }
+
+    fun parseRuns(text: String): List<ChargeRun> {
+        val qualities = mutableMapOf<Long, RunQuality>()
+        for (line in text.lineSequence()) {
+            val parts = line.trim().split(',')
+            if (parts.size == QUALITY_FIELDS && parts[0] == QUALITY) {
+                val start = parts[1].toLongOrNull() ?: continue
+                qualities[start] = RunQuality(
+                    counterR2 = parts[2].toDoubleOrNull(),
+                    currentR2 = parts[3].toDoubleOrNull(),
+                    sampleCount = parts[4].toIntOrNull(),
+                )
+            }
+        }
+        return text.lineSequence().mapNotNull { line ->
+            val run = parseRun(line) ?: return@mapNotNull null
+            val q = qualities[run.start] ?: return@mapNotNull run
+            run.copy(
+                counterR2 = q.counterR2,
+                currentR2 = q.currentR2,
+                sampleCount = q.sampleCount,
+            )
+        }.toList()
+    }
 
     private fun parseRun(line: String): ChargeRun? {
         val parts = line.trim().split(',')
@@ -144,7 +183,11 @@ object History {
 
     @Synchronized
     fun addRun(context: Context, run: ChargeRun) {
-        file(context).appendText("\n" + HistoryFormat.format(run))
+        val out = buildString {
+            append('\n').append(HistoryFormat.format(run))
+            HistoryFormat.formatQuality(run)?.let { append('\n').append(it) }
+        }
+        file(context).appendText(out)
     }
 
     private fun file(context: Context) = File(context.filesDir, FILE)

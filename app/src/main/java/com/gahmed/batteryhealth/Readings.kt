@@ -91,10 +91,41 @@ object Readings {
     }
 
     /** What the charge counter implies a full battery holds. Too coarse to use at a low level. */
-    fun impliedFullMah(snapshot: Snapshot): Int? {
-        val level = snapshot.levelPercent?.takeIf { it >= 20 } ?: return null
-        val mah = milliAmpHours(snapshot.counterRaw) ?: return null
+    fun impliedFullMah(snapshot: Snapshot): Int? = impliedFullMah(snapshot.levelPercent, snapshot.counterRaw)
+
+    fun impliedFullMah(levelPercent: Int?, counterRaw: Int?): Int? {
+        val level = levelPercent?.takeIf { it >= 20 } ?: return null
+        val mah = milliAmpHours(counterRaw) ?: return null
         return (mah * 100 / level).roundToInt()
+    }
+
+    /**
+     * Unchecked pre-measurement hint from mid-range charge-counter readings (current snapshot +
+     * recent daily history). Filters out obviously synthetic counters pinned to the rated capacity.
+     */
+    fun counterHintPercent(now: Snapshot, daily: List<DayReading>, ratedMah: Int): Int? {
+        val samples = buildList {
+            for (reading in daily.takeLast(10)) {
+                val lvl = reading.level ?: continue
+                if (lvl !in 30..95) continue
+                impliedFullMah(lvl, reading.counterRaw)?.let { add(it.toDouble()) }
+            }
+            if (now.levelPercent in 30..95) {
+                impliedFullMah(now)?.let { add(it.toDouble()) }
+            }
+        }
+        if (samples.isEmpty()) return null
+        // If multiple samples sit flat at the rated capacity, the counter is likely synthetic.
+        if (samples.size >= 3) {
+            val pinned = samples.count { abs(it - ratedMah) <= ratedMah * 0.005 }
+            if (pinned >= samples.size * 0.9) return null
+        }
+        val sorted = samples.sorted()
+        val mid = sorted.size / 2
+        val medianMah = if (sorted.size % 2 == 1) sorted[mid] else (sorted[mid - 1] + sorted[mid]) / 2.0
+        val percent = medianMah * 100.0 / ratedMah
+        if (percent !in CapacityEstimator.LOWEST_PERCENT..CapacityEstimator.HIGHEST_PERCENT) return null
+        return percent.roundToInt().coerceAtMost(100)
     }
 
     /** The text behind "Copy readings". It must hold only the model, versions and battery figures. */

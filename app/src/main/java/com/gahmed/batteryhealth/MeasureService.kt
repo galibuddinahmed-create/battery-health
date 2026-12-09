@@ -11,10 +11,23 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
+import kotlin.math.roundToInt
+
+/** Live progress of an active charge measurement, read by MainActivity. */
+data class LiveMeasure(
+    val waitingForCharger: Boolean,
+    val startLevel: Int?,
+    val currentLevel: Int?,
+    val span: Int,
+    val targetSpan: Int,
+    val elapsedMs: Long,
+    val previewMah: Int?,
+    val statusText: String,
+)
 
 /**
  * Measures one charge, started by the user. It can wait up to an hour for the charger, then samples
- * every 10 seconds and at each new level, and stops on unplug, full, a charge limit or 8 hours.
+ * every 3 seconds and at each new level, and stops on unplug, full, a charge limit or 8 hours.
  * Everything here runs on the main thread.
  */
 class MeasureService : Service() {
@@ -37,9 +50,11 @@ class MeasureService : Service() {
     private var startedAt = 0L
     private var pluggedAt: Long? = null
     private var unpluggedAt: Long? = null
+    private var sampleCountAtUnplug: Int? = null
     private var highestLevel = -1
     private var highestAt = 0L
     private var span = 0
+    private var previewMah: Int? = null
     private var shownText = ""
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -72,8 +87,10 @@ class MeasureService : Service() {
         samples.clear()
         pluggedAt = null
         unpluggedAt = null
+        sampleCountAtUnplug = null
         highestLevel = -1
         span = 0
+        previewMah = null
         startedWall = System.currentTimeMillis()
         startedAt = SystemClock.elapsedRealtime()
         Prefs(this).measuringSince = startedWall
@@ -98,22 +115,31 @@ class MeasureService : Service() {
             keepAwake()
         }
 
+        // Fast chargers drop out for a moment while they negotiate, so allow a short break.
+        // Remember where unplugging started so grace-period samples don't taint a finished run.
+        if (plugged) {
+            unpluggedAt = null
+            sampleCountAtUnplug = null
+        } else if (unpluggedAt == null) {
+            unpluggedAt = now
+            sampleCountAtUnplug = samples.size
+            handler.postDelayed({ check(timed = true) }, UNPLUG_GRACE_MS + 100)
+        }
+
         val newLevel = level != samples.lastOrNull()?.level
         if (timed || newLevel) {
             samples += Sample(now, level, battery.counterRaw, battery.currentRaw, battery.temperatureTenths)
         }
-        if (level > highestLevel) {
+        if (plugged && level > highestLevel) {
             highestLevel = level
             highestAt = now
-            span = CapacityEstimator.measure(samples, 0, 0, EndReason.STOPPED).span
-        }
-
-        // Fast chargers drop out for a moment while they negotiate, so allow a short break.
-        if (plugged) {
-            unpluggedAt = null
-        } else if (unpluggedAt == null) {
-            unpluggedAt = now
-            handler.postDelayed({ check(timed = true) }, UNPLUG_GRACE_MS + 100)
+            val partial = CapacityEstimator.measure(samples, 0, 0, EndReason.STOPPED)
+            span = partial.span
+            previewMah = if (span >= PREVIEW_MIN_SPAN) {
+                (partial.counterMah ?: partial.currentMah)?.roundToInt()
+            } else {
+                null
+            }
         }
 
         val off = unpluggedAt
@@ -133,7 +159,12 @@ class MeasureService : Service() {
 
     private fun finish(reason: EndReason) {
         try {
-            History.addRun(this, CapacityEstimator.measure(samples, startedWall, System.currentTimeMillis(), reason))
+            val recorded = if (reason == EndReason.UNPLUGGED) {
+                sampleCountAtUnplug?.let { samples.take(it) } ?: samples
+            } else {
+                samples
+            }
+            History.addRun(this, CapacityEstimator.measure(recorded, startedWall, System.currentTimeMillis(), reason))
         } catch (e: Exception) {
             Log.w(TAG, "Couldn't save the measured charge", e)
         }
@@ -173,6 +204,27 @@ class MeasureService : Service() {
         Notifier.update(this, text)
     }
 
+    private fun live(): LiveMeasure {
+        val first = samples.firstOrNull()
+        val last = samples.lastOrNull()
+        val pluggedStart = pluggedAt
+        val elapsed = if (pluggedStart != null) {
+            (SystemClock.elapsedRealtime() - pluggedStart).coerceAtLeast(0L)
+        } else {
+            0L
+        }
+        return LiveMeasure(
+            waitingForCharger = pluggedAt == null,
+            startLevel = first?.level,
+            currentLevel = last?.level,
+            span = span,
+            targetSpan = CapacityEstimator.MIN_SPAN,
+            elapsedMs = elapsed,
+            previewMah = previewMah,
+            statusText = statusText(),
+        )
+    }
+
     private fun statusText(): String {
         val first = samples.firstOrNull()
         val last = samples.lastOrNull()
@@ -188,17 +240,20 @@ class MeasureService : Service() {
         private const val TAG = "MeasureService"
         const val ACTION_STOP = "com.gahmed.batteryhealth.STOP"
 
-        private const val SAMPLE_MS = 10_000L
+        private const val SAMPLE_MS = 3_000L
         private const val UNPLUG_GRACE_MS = 20_000L
         private const val WAIT_FOR_CHARGER_MS = 60 * 60_000L
         private const val LEVEL_STOPPED_MS = 45 * 60_000L
         private const val LONGEST_MS = 8 * 60 * 60_000L
+        private const val PREVIEW_MIN_SPAN = 15
 
         private var running: MeasureService? = null
 
         val isRunning: Boolean get() = running != null
 
         fun status(): String? = running?.statusText()
+
+        fun liveStatus(): LiveMeasure? = running?.live()
 
         fun start(context: Context): Boolean = try {
             context.startForegroundService(Intent(context, MeasureService::class.java))

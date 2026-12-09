@@ -17,7 +17,11 @@ object Wording {
             val health = percent.roundToInt().coerceAtMost(100)
             lines += "${run.fromLevel}% → ${run.toLevel}%: ${number(mah)} mAh, $health% health"
             if (verdict.confidence == Confidence.LOW) {
-                lines += "Low confidence: the two ways of measuring couldn’t confirm each other."
+                lines += if (verdict.nonLinear) {
+                    "Low confidence: battery percentage jumped unevenly during this charge."
+                } else {
+                    "Low confidence: the two ways of measuring couldn’t confirm each other."
+                }
             }
         } else {
             lines += "Not used: ${reason(verdict)}"
@@ -27,6 +31,7 @@ object Wording {
                 run.counterMah?.let { "counter ${number(it)}" },
                 run.currentMah?.let { "current ${number(it)}" },
                 run.counterAtFullMah?.let { "at 100% ${number(it)}" },
+                fitSummary(run),
             )
             if (details.isNotEmpty()) lines += "Raw mAh: ${details.joinToString(", ")}"
             if (verdict.cellMismatch) {
@@ -38,6 +43,13 @@ object Wording {
         }
         return lines.joinToString("\n")
     }
+
+    fun fitSummary(run: ChargeRun): String? {
+        val r2 = run.counterR2 ?: run.currentR2 ?: return null
+        return String.format(Locale.getDefault(), "fit %.1f%%", r2 * 100.0)
+    }
+
+    fun problemReason(verdict: Verdict): String = reason(verdict)
 
     private fun reason(verdict: Verdict): String = when (verdict.problem) {
         Problem.NOT_PLUGGED_IN -> "the charger wasn’t plugged in within an hour."

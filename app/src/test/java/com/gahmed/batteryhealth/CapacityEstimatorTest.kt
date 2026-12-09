@@ -4,6 +4,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -60,8 +61,11 @@ class CapacityEstimatorTest {
         assertNear(72.0, verdict.percent)
         assertEquals(Confidence.GOOD, verdict.confidence)
         assertFalse(verdict.cellMismatch)
+        assertFalse(verdict.nonLinear)
         assertNear(3600.0, verdict.run.currentMah)
         assertNull(verdict.run.steadyFullMah)
+        assertTrue((verdict.run.counterR2 ?: 0.0) > 0.999)
+        assertTrue((verdict.run.currentR2 ?: 0.0) > 0.999)
     }
 
     @Test
@@ -116,6 +120,89 @@ class CapacityEstimatorTest {
         val samples = charge().toMutableList()
         samples.add(0, samples.first().copy(elapsedMs = -600_000))
         assertNull(judged(samples).problem)
+    }
+
+    @Test
+    fun `endpoint jitter is averaged out by regression across all level transitions`() {
+        // Distort ONLY the first and last transition counters heavily: 2-point difference would be off by ~12%.
+        val base = charge(from = 20.4, to = 80)
+        val first21 = base.indexOfFirst { it.level == 21 }
+        val first80 = base.indexOfFirst { it.level == 80 }
+        val noisy = base.mapIndexed { idx, s ->
+            when (idx) {
+                first21 -> s.copy(counterRaw = (s.counterRaw ?: 0) - 120)
+                first80 -> s.copy(counterRaw = (s.counterRaw ?: 0) + 120)
+                else -> s
+            }
+        }
+        val verdict = judged(noisy)
+        assertNull(verdict.problem)
+        assertNear(3600.0, verdict.mah, percent = 2.0)
+        assertEquals(Confidence.GOOD, verdict.confidence)
+    }
+
+    @Test
+    fun `nonlinear low-battery knee below 10 percent is trimmed when enough span remains`() {
+        val samples = charge(
+            from = 3.2,
+            to = 75,
+            counter = { level, mah -> if (level < 10) (mah * 0.5).roundToInt() else mah.roundToInt() },
+        )
+        val run = measured(samples)
+        assertEquals(10, run.fromLevel)
+        assertEquals(75, run.toLevel)
+        assertNear(3600.0, run.counterMah)
+        assertNear(3600.0, run.currentMah)
+    }
+
+    @Test
+    fun `low-battery start is kept when trimming would leave fewer than 40 points`() {
+        val run = measured(charge(from = 5.2, to = 48))
+        assertEquals(6, run.fromLevel)
+        assertEquals(48, run.toLevel)
+        assertNull(CapacityEstimator.judge(run, rated).problem)
+    }
+
+    @Test
+    fun `isolated null current samples do not throw away the current estimate`() {
+        val samples = charge().mapIndexed { i, s ->
+            if (i == 15 || i == 45 || i == 90) s.copy(currentRaw = null) else s
+        }
+        val verdict = judged(samples)
+        assertNull(verdict.problem)
+        assertNear(3600.0, verdict.run.currentMah)
+        assertEquals(Confidence.GOOD, verdict.confidence)
+    }
+
+    @Test
+    fun `a single corrupt current spike does not flip the unit scale`() {
+        val base = charge(
+            counter = { _, mah -> (mah * 1000).roundToInt() },
+            current = { it.roundToInt() },
+        )
+        val spiked = base.mapIndexed { i, s -> if (i == 30) s.copy(currentRaw = 999_999) else s }
+        val run = measured(spiked)
+        assertNotNull(run.currentMah)
+        assertNear(3600.0, run.counterMah)
+        // Even with the spike, unit detection stays in mA (not shifted by 1000x into 3.6 mAh).
+        assertTrue("expected plausible mA scale, got ${run.currentMah}", (run.currentMah ?: 0.0) > 2500.0)
+    }
+
+    @Test
+    fun `a fuel gauge jump mid-charge lowers linearity and confidence`() {
+        val samples = charge(
+            from = 20.4,
+            to = 80,
+            counter = { level, mah ->
+                val jump = if (level >= 50) 600.0 else 0.0
+                (mah + jump).roundToInt()
+            },
+        )
+        val verdict = judged(samples)
+        assertNull(verdict.problem)
+        assertTrue("expected R^2 < 0.97, got ${verdict.run.counterR2}", (verdict.run.counterR2 ?: 1.0) < 0.97)
+        assertTrue(verdict.nonLinear)
+        assertEquals(Confidence.LOW, verdict.confidence)
     }
 
     @Test
@@ -248,8 +335,25 @@ class CapacityEstimatorTest {
 
     @Test
     fun `health is the median of the last 5 good charges`() {
-        assertEquals(Health(72, 3600, 7, false), health(4900, 4900, 3600, 3700, 2500, 3650, 3500))
-        assertEquals(Health(73, 3650, 2, true), health(3600, 3700, 9000))
+        assertEquals(Health(72, 3600, 7, false, goodCharges = 5, spreadPercent = 2), health(4900, 4900, 3600, 3700, 2500, 3650, 3500))
+        assertEquals(Health(73, 3650, 2, true, goodCharges = 2, spreadPercent = 1), health(3600, 3700, 9000))
+    }
+
+    @Test
+    fun `weighted median favors verified wide-span charges over shaky low-confidence ones`() {
+        val verdicts = listOf(
+            // Two clean, wide-span verified charges around 3600 mAh (72%)
+            CapacityEstimator.judge(ChargeRun(1, 2, EndReason.FULL, 20, 95, 3600.0, 3590.0), rated),
+            CapacityEstimator.judge(ChargeRun(3, 4, EndReason.FULL, 20, 95, 3620.0, 3610.0), rated),
+            // Three shaky, narrow-span, hot, single-method LOW-confidence charges around 4350 mAh (87%)
+            CapacityEstimator.judge(ChargeRun(5, 6, EndReason.UNPLUGGED, 30, 70, 4300.0, null, hottestTenths = 470), rated),
+            CapacityEstimator.judge(ChargeRun(7, 8, EndReason.UNPLUGGED, 30, 70, 4350.0, null, hottestTenths = 470), rated),
+            CapacityEstimator.judge(ChargeRun(9, 10, EndReason.UNPLUGGED, 30, 70, 4400.0, null, hottestTenths = 470), rated),
+        )
+        val result = CapacityEstimator.health(verdicts, rated)!!
+        assertEquals(72, result.percent)
+        assertEquals(3620, result.mah)
+        assertEquals(2, result.goodCharges)
     }
 
     @Test

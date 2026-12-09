@@ -1,19 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Battery Health</string>
-    <string name="cycles_title">Charge cycles since new</string>
+    <string name="offline_badge">Offline</string>
     <string name="health_title">Battery health</string>
+    <string name="cycles_title">Charge cycles</string>
     <string name="measure_title">Measure a charge</string>
-    <string name="xiaomi_tip">So HyperOS doesn’t pause measuring: open App settings, then Battery saver, and choose No restrictions.</string>
+    <string name="xiaomi_tip">HyperOS tip: tap App settings → Battery saver → No restrictions so measuring isn’t paused with the screen off.</string>
     <string name="app_settings">App settings</string>
+    <string name="trends_title">History charts</string>
     <string name="health_chart_title">Health per measured charge</string>
     <string name="cycles_chart_title">Cycle count over time</string>
-    <string name="chart_hint">Tap a chart to see a day’s value.</string>
+    <string name="chart_hint">Tap or drag across a chart to inspect any day.</string>
     <string name="charges_title">Measured charges</string>
     <string name="now_title">Right now</string>
     <string name="history_title">Daily history</string>
-    <string name="check_title">If something looks wrong</string>
+    <string name="check_title">Diagnostics</string>
     <string name="copy_readings">Copy readings</string>
-    <string name="show_readings">Show what gets copied</string>
-    <string name="privacy">Copy readings and paste them to Claude. This app has no internet access. The copied text holds only your phone’s model, software versions and battery figures.</string>
+    <string name="show_readings">Show raw text</string>
+    <string name="privacy">This app has no internet access. Copied readings hold only your phone’s model, software versions, and battery figures.</string>
 </resources>

@@ -124,4 +124,24 @@ class ReadingsTest {
         assertTrue(report(base.copy(cycleRaw = null)).contains("Cycle count: not reported"))
         assertTrue(report(base.copy(stateOfHealth = Answer.Value(0))).contains("State of health: 0"))
     }
+
+    @Test
+    fun `counter hint uses median of mid-range readings and ignores synthetic counters`() {
+        val daily = listOf(
+            DayReading(1, 50, 1000, 1800, null, 320), // 3600 mAh -> 72%
+            DayReading(2, 60, 1001, 2190, null, 330), // 3650 mAh -> 73%
+            DayReading(3, 80, 1002, 2840, null, 310), // 3550 mAh -> 71%
+        )
+        val now = base.copy(levelPercent = 58, counterRaw = 2087) // 3598 mAh -> 72%
+        assertEquals(72, Readings.counterHintPercent(now, daily, 5000))
+
+        // Synthetic counter pinned to exactly level * 50 (= 5000 mAh) should not mislead the user.
+        val syntheticDaily = listOf(
+            DayReading(1, 50, 1000, 2500, null, 320),
+            DayReading(2, 60, 1001, 3000, null, 330),
+            DayReading(3, 80, 1002, 4000, null, 310),
+        )
+        val syntheticNow = base.copy(levelPercent = 70, counterRaw = 3500)
+        assertNull(Readings.counterHintPercent(syntheticNow, syntheticDaily, 5000))
+    }
 }

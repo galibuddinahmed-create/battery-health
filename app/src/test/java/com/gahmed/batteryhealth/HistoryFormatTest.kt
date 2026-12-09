@@ -42,6 +42,33 @@ class HistoryFormatTest {
     }
 
     @Test
+    fun `quality companion line attaches to M run without changing M field count`() {
+        val withQuality = ChargeRun(
+            start = 100,
+            end = 200,
+            reason = EndReason.FULL,
+            fromLevel = 21,
+            toLevel = 95,
+            counterMah = 3601.5,
+            currentMah = 3588.25,
+            longestGapSeconds = 4,
+            counterAtFullMah = 3610.0,
+            coldestTenths = 301,
+            hottestTenths = 389,
+            counterR2 = 0.9994,
+            currentR2 = 0.9988,
+            sampleCount = 75,
+        )
+        val mLine = HistoryFormat.format(withQuality)
+        val qLine = HistoryFormat.formatQuality(withQuality)!!
+        assertEquals(13, mLine.split(',').size)
+        assertTrue(qLine.startsWith("Q,"))
+        val parsed = HistoryFormat.parseRuns("$mLine\n$qLine")
+        assertEquals(listOf(withQuality), parsed)
+        assertTrue(HistoryFormat.parse("$mLine\n$qLine").isEmpty())
+    }
+
+    @Test
     fun `one reading per local day`() {
         // 19:30 UTC is 23:30 in this zone, so 20:30 UTC is already the next day there.
         val saved = listOf(reading("2026-11-22T19:30:00Z", 10))
