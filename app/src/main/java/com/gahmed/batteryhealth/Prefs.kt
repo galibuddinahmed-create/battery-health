@@ -26,7 +26,9 @@ class Prefs(context: Context) {
 
     var autoMeasure: Boolean
         get() = store.getBoolean(AUTO_MEASURE, false)
-        set(value) = store.edit().putBoolean(AUTO_MEASURE, value).commit()
+        set(value) {
+            store.edit().putBoolean(AUTO_MEASURE, value).commit()
+        }
 
     private companion object {
         const val RATED = "rated_mah"
